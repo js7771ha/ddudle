@@ -168,6 +168,33 @@ async function routeRequest(request, response) {
     return;
   }
 
+  if (method === 'GET' && url.pathname === '/admin/reports') {
+    const user = getSessionUser(request);
+    if (!user) {
+      respondJson(response, { message: 'authentication required' }, 401);
+      return;
+    }
+
+    if (!user.permissions.includes('moderation.manage')) {
+      respondJson(response, { message: 'missing permission: moderation.manage' }, 403);
+      return;
+    }
+
+    respondJson(response, {
+      items: [
+        {
+          id: 'report-1',
+          targetType: 'POST',
+          targetId: 'post-1',
+          reason: 'spam',
+          status: 'OPEN',
+          createdAt: '2026-04-16T12:00:00.000Z',
+        },
+      ],
+    });
+    return;
+  }
+
   if (method === 'POST' && url.pathname === '/auth/verify-email') {
     const user = getSessionUser(request);
     if (!user) {

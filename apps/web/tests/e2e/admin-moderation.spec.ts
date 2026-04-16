@@ -17,6 +17,10 @@ test(
 
     await moderationLink.click();
     await expect(page.getByRole('heading', { name: '신고 검토' })).toBeVisible();
-    await expect(page.getByText('열린 신고 목록 API는 아직 연결되지 않았습니다.')).toBeVisible();
+    await expect(page.getByText('열린 신고를 최근 접수 순으로 확인합니다.')).toBeVisible();
+    const firstReportRow = page.getByRole('row').filter({ hasText: 'post-1' });
+    await expect(firstReportRow.getByRole('cell', { name: 'POST', exact: true })).toBeVisible();
+    await expect(firstReportRow.getByRole('cell', { name: 'post-1', exact: true })).toBeVisible();
+    await expect(firstReportRow.getByRole('cell', { name: 'spam', exact: true })).toBeVisible();
   },
 );
