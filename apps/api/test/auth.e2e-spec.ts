@@ -1,9 +1,10 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
+import { PrismaService } from '../src/prisma/prisma.service';
 import {
   cleanupDatabases,
   createTestDatabaseUrl,
@@ -11,10 +12,14 @@ import {
 } from './test-database';
 
 describe('auth registration', () => {
+  jest.setTimeout(30_000);
+
   let app: INestApplication;
+  let prisma: PrismaService;
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = createTestDatabaseUrl('auth-e2e');
+    const { databaseUrl } = createTestDatabaseUrl('auth-e2e');
+    process.env.DATABASE_URL = databaseUrl;
     prepareDatabase(process.env.DATABASE_URL);
 
     const moduleRef = await Test.createTestingModule({
@@ -23,10 +28,11 @@ describe('auth registration', () => {
 
     app = moduleRef.createNestApplication();
     await app.init();
+    prisma = app.get(PrismaService);
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
     cleanupDatabases();
   });
 
@@ -39,7 +45,21 @@ describe('auth registration', () => {
       nickname: `user${suffix}`,
     });
 
+    const storedUser = await prisma.user.findUnique({
+      where: { email },
+      select: {
+        email: true,
+        nickname: true,
+        status: true,
+      },
+    });
+
     expect(response.status).toBe(201);
     expect(response.body.status).toBe('pending_verification');
+    expect(storedUser).toEqual({
+      email,
+      nickname: `user${suffix}`,
+      status: 'PENDING_VERIFICATION',
+    });
   });
 });

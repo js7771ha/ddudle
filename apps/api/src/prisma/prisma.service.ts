@@ -4,11 +4,14 @@ import { PrismaClient } from '@prisma/client';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor() {
-    process.env.DATABASE_URL ??= 'file:./dev.db';
     super();
   }
 
   async onModuleInit() {
+    if (!process.env.DATABASE_URL) {
+      return;
+    }
+
     await this.$connect();
   }
 
