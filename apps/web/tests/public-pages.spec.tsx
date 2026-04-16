@@ -6,13 +6,27 @@ import HomePage, { HomePageContent } from '../app/page';
 import BoardPage from '../app/boards/[slug]/page';
 import PostPage from '../app/posts/[postId]/page';
 import { SiteHeader } from '../components/site-header';
+import { getSessionUser } from '../lib/auth';
+
+vi.mock('../lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/auth')>();
+
+  return {
+    ...actual,
+    getSessionUser: vi.fn(),
+  };
+});
 
 const fetchMock = vi.fn<typeof fetch>();
 
 describe('public SSR pages', () => {
+  const getSessionUserMock = vi.mocked(getSessionUser);
+
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
     fetchMock.mockReset();
+    getSessionUserMock.mockReset();
+    getSessionUserMock.mockResolvedValue(null);
     vi.stubGlobal('fetch', fetchMock);
   });
 

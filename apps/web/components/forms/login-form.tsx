@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-export function LoginForm() {
+export function LoginForm({ verifyToken }: { verifyToken?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +23,7 @@ export function LoginForm() {
         return;
       }
 
-      router.push('/mypage');
+      router.push(getLoginSuccessRedirectPath(verifyToken));
       router.refresh();
     } finally {
       setIsSubmitting(false);
@@ -77,6 +77,14 @@ export function submitLoginRequest(
     },
     body: JSON.stringify(credentials),
   });
+}
+
+export function getLoginSuccessRedirectPath(verifyToken?: string) {
+  if (!verifyToken) {
+    return '/mypage';
+  }
+
+  return `/verify-email?token=${encodeURIComponent(verifyToken)}`;
 }
 
 function getApiBaseUrl() {
