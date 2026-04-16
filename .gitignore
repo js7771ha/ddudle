@@ -1,0 +1,15 @@
+node_modules
+.pnpm-store
+.next
+apps/*/.next
+dist
+apps/*/dist
+coverage
+.env
+.env.local
+.omx
+.superpowers
+test-results
+playwright-report
+*.tsbuildinfo
+pnpm-debug.log*

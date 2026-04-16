@@ -1,0 +1,13 @@
+{
+  "name": "ddudle",
+  "private": true,
+  "packageManager": "pnpm@10.22.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @ddudle/web dev",
+    "dev:api": "pnpm --filter @ddudle/api start:dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
