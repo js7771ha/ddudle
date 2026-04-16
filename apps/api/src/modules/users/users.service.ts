@@ -35,10 +35,28 @@ export class UsersService {
     });
   }
 
-  updateStatus(id: string, status: UserStatus) {
+  async updateStatus(id: string, status: UserStatus) {
+    const currentUser = await this.findById(id);
+    const emailVerifiedAt = resolveEmailVerifiedAt(status, currentUser?.emailVerifiedAt ?? null);
+
     return this.prisma.user.update({
       where: { id },
-      data: { status },
+      data: {
+        status,
+        emailVerifiedAt,
+      },
     });
   }
+}
+
+function resolveEmailVerifiedAt(status: UserStatus, currentValue: Date | null) {
+  if (status === UserStatus.ACTIVE) {
+    return currentValue ?? new Date();
+  }
+
+  if (status === UserStatus.PENDING_VERIFICATION) {
+    return null;
+  }
+
+  return currentValue;
 }

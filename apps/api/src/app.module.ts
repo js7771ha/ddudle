@@ -3,6 +3,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AdsModule } from './modules/ads/ads.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { BoardsModule } from './modules/boards/boards.module';
 import { CommentsModule } from './modules/comments/comments.module';
@@ -17,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module';
   imports: [
     PrismaModule,
     UsersModule,
+    AdminModule,
     AuthModule,
     BoardsModule,
     PostsModule,

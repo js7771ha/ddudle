@@ -1,0 +1,41 @@
+export type AdminPermission =
+  | 'board.manage'
+  | 'member.manage'
+  | 'moderation.manage'
+  | 'ads.manage';
+
+export type IdentityMode = 'NICKNAME' | 'PUBLIC_ANONYMOUS' | 'REAL_NAME';
+export type AccessRule = 'PUBLIC' | 'VERIFIED_MEMBER';
+export type WriteRule = 'VERIFIED_MEMBER';
+export type MemberStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
+
+export type AdminBoard = {
+  id: string;
+  slug: string;
+  name: string;
+  isActive: boolean;
+  sortOrder: number;
+  identityMode: IdentityMode;
+  readRule: AccessRule;
+  writeRule: WriteRule;
+  showTopAd: boolean;
+  showListMiddleAd: boolean;
+  showBottomAd: boolean;
+};
+
+export type AdminBoardsResponse = {
+  items: AdminBoard[];
+};
+
+export type AdminMember = {
+  id: string;
+  email: string;
+  nickname: string;
+  status: MemberStatus;
+  emailVerifiedAt: string | null;
+  permissions: string[];
+};
+
+export type AdminMembersResponse = {
+  items: AdminMember[];
+};
