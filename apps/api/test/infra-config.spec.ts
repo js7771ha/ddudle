@@ -30,11 +30,14 @@ function getDockerCliEnv() {
   );
 }
 
-function runDocker(args: string[]) {
+function runDocker(args: string[], extraEnv: NodeJS.ProcessEnv = {}) {
   return spawnSync('docker', args, {
     cwd: repoRoot,
     encoding: 'utf8',
-    env: getDockerCliEnv(),
+    env: {
+      ...getDockerCliEnv(),
+      ...extraEnv,
+    },
   });
 }
 
@@ -69,35 +72,11 @@ async function waitForWebReady(containerName: string, hostPort: string) {
 
 describe('compose services', () => {
   it('renders the compose stack from a clean checkout without leaking caller app env', () => {
-    const originalEnv = {
-      DATABASE_URL: process.env.DATABASE_URL,
-      JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET,
-      JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
-    };
-
-    process.env.DATABASE_URL = 'mysql://poisoned:poisoned@bad-host:3306/bad-db';
-    process.env.JWT_ACCESS_SECRET = 'poisoned-access';
-    process.env.JWT_REFRESH_SECRET = 'poisoned-refresh';
-
-    const result = runDocker(['compose', 'config']);
-
-    if (originalEnv.DATABASE_URL === undefined) {
-      delete process.env.DATABASE_URL;
-    } else {
-      process.env.DATABASE_URL = originalEnv.DATABASE_URL;
-    }
-
-    if (originalEnv.JWT_ACCESS_SECRET === undefined) {
-      delete process.env.JWT_ACCESS_SECRET;
-    } else {
-      process.env.JWT_ACCESS_SECRET = originalEnv.JWT_ACCESS_SECRET;
-    }
-
-    if (originalEnv.JWT_REFRESH_SECRET === undefined) {
-      delete process.env.JWT_REFRESH_SECRET;
-    } else {
-      process.env.JWT_REFRESH_SECRET = originalEnv.JWT_REFRESH_SECRET;
-    }
+    const result = runDocker(['compose', 'config'], {
+      DATABASE_URL: 'mysql://poisoned:poisoned@bad-host:3306/bad-db',
+      JWT_ACCESS_SECRET: 'poisoned-access',
+      JWT_REFRESH_SECRET: 'poisoned-refresh',
+    });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`DATABASE_URL: ${composeDefaults.DATABASE_URL}`);
