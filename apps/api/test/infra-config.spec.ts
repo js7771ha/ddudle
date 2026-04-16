@@ -78,6 +78,67 @@ async function waitForWebReady(containerName: string, hostPort: string) {
   throw new Error(`web container did not become ready\n${lastLogs}`);
 }
 
+async function waitForApiReady(containerName: string, hostPort: string) {
+  const deadline = Date.now() + 60_000;
+  let lastLogs = '';
+
+  while (Date.now() < deadline) {
+    const logsResult = runDocker(['logs', containerName, '--tail', '100']);
+    lastLogs = `${logsResult.stdout}${logsResult.stderr}`;
+
+    try {
+      const response = await fetch(`http://127.0.0.1:${hostPort}`);
+      const json = (await response.json()) as { status?: string };
+
+      if (response.ok && json.status === 'ok') {
+        return { logs: lastLogs };
+      }
+    } catch {
+      // The service may still be booting or waiting on the database.
+    }
+
+    await sleep(1_000);
+  }
+
+  throw new Error(`api container did not become ready\n${lastLogs}`);
+}
+
+async function waitForMySqlReady(containerName: string) {
+  const deadline = Date.now() + 60_000;
+  let lastLogs = '';
+
+  while (Date.now() < deadline) {
+    const statusResult = runDocker(['inspect', '--format', '{{.State.Status}}', containerName]);
+    const status = statusResult.status === 0 ? statusResult.stdout.trim() : '';
+    const logsResult = runDocker(['logs', containerName, '--tail', '100']);
+    lastLogs = `${logsResult.stdout}${logsResult.stderr}`;
+
+    if (status === 'exited' || status === 'dead') {
+      break;
+    }
+
+    const pingResult = runDocker([
+      'exec',
+      containerName,
+      'mysqladmin',
+      'ping',
+      '-h',
+      '127.0.0.1',
+      '-uroot',
+      '-proot',
+      '--silent',
+    ]);
+
+    if (pingResult.status === 0) {
+      return;
+    }
+
+    await sleep(1_000);
+  }
+
+  throw new Error(`mysql container did not become ready\n${lastLogs}`);
+}
+
 describe('compose services', () => {
   it('renders the compose stack from a clean checkout without leaking caller app env', () => {
     const result = runDocker(['compose', 'config'], {
@@ -152,5 +213,81 @@ describe('compose services', () => {
       }
     },
     120_000,
+  );
+
+  it(
+    'builds the API image with Prisma assets and boots it against a clean MySQL container',
+    async () => {
+      const imageTag = `ddudle-api-infra-test:${Date.now()}`;
+      const mysqlContainerName = `ddudle-api-mysql-${process.pid}-${Date.now()}`;
+      const apiContainerName = `ddudle-api-runtime-${process.pid}-${Date.now()}`;
+      const networkName = `ddudle-api-network-${process.pid}-${Date.now()}`;
+
+      try {
+        expect(runDocker(['network', 'create', networkName]).status).toBe(0);
+
+        const buildResult = runDocker(['build', '-f', 'apps/api/Dockerfile', '-t', imageTag, '.']);
+        expect(buildResult.status).toBe(0);
+
+        const mysqlRunResult = runDocker([
+          'run',
+          '-d',
+          '--rm',
+          '--name',
+          mysqlContainerName,
+          '--network',
+          networkName,
+          '-e',
+          'MYSQL_DATABASE=ddudle',
+          '-e',
+          'MYSQL_USER=ddudle',
+          '-e',
+          'MYSQL_PASSWORD=ddudle',
+          '-e',
+          'MYSQL_ROOT_PASSWORD=root',
+          'mysql:8.4',
+        ]);
+        expect(mysqlRunResult.status).toBe(0);
+
+        await waitForMySqlReady(mysqlContainerName);
+
+        const apiRunResult = runDocker([
+          'run',
+          '-d',
+          '--rm',
+          '--name',
+          apiContainerName,
+          '--network',
+          networkName,
+          '-P',
+          '-e',
+          'PORT=3001',
+          '-e',
+          'DATABASE_URL=mysql://ddudle:ddudle@' + mysqlContainerName + ':3306/ddudle',
+          '-e',
+          `JWT_ACCESS_SECRET=${composeDefaults.JWT_ACCESS_SECRET}`,
+          '-e',
+          `JWT_REFRESH_SECRET=${composeDefaults.JWT_REFRESH_SECRET}`,
+          imageTag,
+        ]);
+        expect(apiRunResult.status).toBe(0);
+
+        const portResult = runDocker(['port', apiContainerName, '3001/tcp']);
+        expect(portResult.status).toBe(0);
+
+        const hostPort = portResult.stdout.trim().split('\n')[0].split(':').pop();
+        expect(hostPort).toBeTruthy();
+
+        const { logs } = await waitForApiReady(apiContainerName, hostPort!);
+        expect(logs).toContain('prisma migrate deploy');
+        expect(logs).toContain('Nest application successfully started');
+      } finally {
+        runDocker(['rm', '-f', apiContainerName]);
+        runDocker(['rm', '-f', mysqlContainerName]);
+        runDocker(['network', 'rm', networkName]);
+        runDocker(['image', 'rm', '-f', imageTag]);
+      }
+    },
+    240_000,
   );
 });

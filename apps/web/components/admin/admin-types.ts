@@ -39,3 +39,16 @@ export type AdminMember = {
 export type AdminMembersResponse = {
   items: AdminMember[];
 };
+
+export type AdminReport = {
+  id: string;
+  targetType: 'POST' | 'COMMENT' | 'USER';
+  targetId: string;
+  reason: string;
+  status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
+  createdAt: string;
+};
+
+export type AdminReportsResponse = {
+  items: AdminReport[];
+};

@@ -51,6 +51,36 @@ export class AccessPolicyService {
     return session.userId;
   }
 
+  async resolveOptionalSessionActorId(
+    interimHeaderUserId: string | undefined,
+    request?: RequestLike,
+  ) {
+    const userId = interimHeaderUserId?.trim();
+    if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
+      return userId;
+    }
+
+    const sessionToken = readSessionToken(request?.headers?.cookie);
+    if (!sessionToken) {
+      return null;
+    }
+
+    const session = await this.prisma.userSession.findFirst({
+      where: {
+        tokenHash: hashOpaqueToken(sessionToken),
+        revokedAt: null,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      select: {
+        userId: true,
+      },
+    });
+
+    return session?.userId ?? null;
+  }
+
   async assertCanWrite(rule: WriteAccessRule, userId: string) {
     const user = await this.usersService.findById(userId);
 

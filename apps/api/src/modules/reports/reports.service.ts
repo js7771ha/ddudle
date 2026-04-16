@@ -24,6 +24,25 @@ export class ReportsService {
     });
   }
 
+  listOpen() {
+    return this.prisma.report.findMany({
+      where: {
+        status: 'OPEN',
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      select: {
+        id: true,
+        targetType: true,
+        targetId: true,
+        reason: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  }
+
   private async assertTargetExists(targetType: CreateReportDto['targetType'], targetId: string) {
     if (targetType === 'POST') {
       const post = await this.prisma.post.findUnique({

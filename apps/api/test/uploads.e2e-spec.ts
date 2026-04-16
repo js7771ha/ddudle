@@ -63,7 +63,7 @@ describe('uploads', () => {
       expect.objectContaining({
         method: 'PUT',
         uploadUrl: expect.stringMatching(
-          new RegExp(`^https://uploads\\.example\\.test/presign/${user.id}/.+\\.png$`),
+          /^https:\/\/uploads\.example\.test\/presign\/attachments\/.+\.png$/,
         ),
         headers: {
           'content-type': 'image/png',
@@ -71,6 +71,8 @@ describe('uploads', () => {
         expiresInSeconds: 900,
       }),
     );
+    expect(response.body.objectKey).toMatch(/^attachments\/.+\.png$/);
+    expect(response.body.objectKey).not.toContain(user.id);
   });
 
   it('rejects spoofed upload headers unless interim header mode is enabled', async () => {
@@ -182,7 +184,7 @@ describe('uploads', () => {
     expect(response.body.message).toContain('unsupported image file extension');
   });
 
-  it('defaults to the same-origin upload path and serves uploaded bytes back publicly', async () => {
+  it('defaults to the same-origin upload path while keeping unattached bytes private', async () => {
     const suffix = Date.now().toString().slice(-6);
     const credentials = {
       email: `upload-default-${suffix}@example.com`,
@@ -232,9 +234,159 @@ describe('uploads', () => {
 
     const getResponse = await request(app.getHttpServer()).get(presignResponse.body.uploadUrl);
 
-    expect(getResponse.status).toBe(200);
-    expect(getResponse.headers['content-type']).toContain('image/png');
-    expect(Buffer.compare(getResponse.body as Buffer, uploadBody)).toBe(0);
+    expect(getResponse.status).toBe(404);
+
+    const previewResponse = await request(app.getHttpServer())
+      .get(presignResponse.body.uploadUrl)
+      .set('Cookie', cookieHeader);
+
+    expect(previewResponse.status).toBe(200);
+    expect(previewResponse.headers['content-type']).toContain('image/png');
+    expect(Buffer.compare(previewResponse.body as Buffer, uploadBody)).toBe(0);
+  });
+
+  it('keeps unattached uploads private while still allowing the authenticated uploader to preview them', async () => {
+    const suffix = Date.now().toString().slice(-6);
+    const credentials = {
+      email: `upload-private-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `up${suffix}`,
+    };
+    const uploadBody = Buffer.from('private-image');
+
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
+
+    const cookieHeader = verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'];
+    const presignResponse = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('Cookie', cookieHeader)
+      .send({
+        filename: 'photo.png',
+        mimeType: 'image/png',
+        size: uploadBody.length,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .put(presignResponse.body.uploadUrl)
+      .set('Cookie', cookieHeader)
+      .set('content-type', 'image/png')
+      .send(uploadBody)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get(presignResponse.body.uploadUrl)
+      .expect(404);
+
+    const previewResponse = await request(app.getHttpServer())
+      .get(presignResponse.body.uploadUrl)
+      .set('Cookie', cookieHeader)
+      .expect(200);
+
+    expect(previewResponse.headers['content-type']).toContain('image/png');
+    expect(Buffer.compare(previewResponse.body as Buffer, uploadBody)).toBe(0);
+  });
+
+  it('serves attachments only when they are referenced by content on a public board', async () => {
+    const uploadUser = await createUser(prisma, UserStatus.ACTIVE, 'uploader-visibility');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const presignResponse = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('x-user-id', uploadUser.id)
+      .send({
+        filename: 'visible.png',
+        mimeType: 'image/png',
+        size: 1024,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .put(`/uploads/${presignResponse.body.objectKey}`)
+      .set('x-user-id', uploadUser.id)
+      .set('content-type', 'image/png')
+      .send(Buffer.from('shared-image'))
+      .expect(200);
+
+    const publicBoard = await prisma.board.create({
+      data: {
+        slug: `public-uploads-${Date.now()}`,
+        name: 'Public Uploads',
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+    const privateBoard = await prisma.board.create({
+      data: {
+        slug: `private-uploads-${Date.now()}`,
+        name: 'Private Uploads',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'VERIFIED_MEMBER',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    await prisma.post.create({
+      data: {
+        boardId: publicBoard.id,
+        authorId: uploadUser.id,
+        title: 'Visible attachment post',
+        contentMarkdown: 'public attachment',
+        imageObjectKeys: [presignResponse.body.objectKey],
+      },
+    });
+
+    const publicAttachmentResponse = await request(app.getHttpServer())
+      .get(`/uploads/${presignResponse.body.objectKey}`)
+      .expect(200);
+
+    expect(publicAttachmentResponse.headers['content-type']).toContain('image/png');
+
+    const hiddenKey = 'attachments/hidden-proof.png';
+    await request(app.getHttpServer())
+      .put(`/uploads/${hiddenKey}`)
+      .set('x-user-id', uploadUser.id)
+      .set('content-type', 'image/png')
+      .send(Buffer.from('hidden-image'))
+      .expect(200);
+
+    await prisma.post.create({
+      data: {
+        boardId: privateBoard.id,
+        authorId: uploadUser.id,
+        title: 'Hidden attachment post',
+        contentMarkdown: 'private attachment',
+        imageObjectKeys: [hiddenKey],
+      },
+    });
+
+    await request(app.getHttpServer())
+      .get(`/uploads/${hiddenKey}`)
+      .expect(404);
   });
 });
 

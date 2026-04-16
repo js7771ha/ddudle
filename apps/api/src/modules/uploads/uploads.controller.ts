@@ -1,9 +1,9 @@
 import {
   Body,
   Controller,
-  ForbiddenException,
   Get,
   Headers,
+  NotFoundException,
   Param,
   Post,
   Put,
@@ -33,9 +33,8 @@ export class UploadsController {
     return this.uploadsService.createPresignedUpload(actorId, dto);
   }
 
-  @Put(':userId/:filename')
+  @Put('attachments/:filename')
   async uploadObject(
-    @Param('userId') ownerId: string,
     @Param('filename') filename: string,
     @Headers('x-user-id') userId: string | undefined,
     @Req() request: UploadRequestLike,
@@ -43,12 +42,9 @@ export class UploadsController {
     const actorId = await this.accessPolicyService.resolveSessionActorId(userId, request);
     await this.accessPolicyService.assertVerifiedMember(actorId);
 
-    if (actorId !== ownerId) {
-      throw new ForbiddenException('upload target does not match authenticated user');
-    }
-
     await this.uploadsService.storeUploadedObject(
-      `${ownerId}/${filename}`,
+      `attachments/${filename}`,
+      actorId,
       request,
       request.headers?.['content-type'],
     );
@@ -56,13 +52,23 @@ export class UploadsController {
     return { ok: true };
   }
 
-  @Get(':userId/:filename')
+  @Get('attachments/:filename')
   async getObject(
-    @Param('userId') ownerId: string,
     @Param('filename') filename: string,
+    @Headers('x-user-id') userId: string | undefined,
+    @Req() request: RequestLike,
     @Res({ passthrough: true }) response: ResponseLike,
   ) {
-    const object = await this.uploadsService.readUploadedObject(`${ownerId}/${filename}`);
+    const objectKey = `attachments/${filename}`;
+    const [object, actorId] = await Promise.all([
+      this.uploadsService.readUploadedObject(objectKey),
+      this.accessPolicyService.resolveOptionalSessionActorId(userId, request),
+    ]);
+
+    if (actorId !== object.ownerId && !(await this.uploadsService.isPublicAttachment(objectKey))) {
+      throw new NotFoundException('uploaded object not found');
+    }
+
     response.setHeader('Content-Type', object.contentType);
     response.send(object.buffer);
   }

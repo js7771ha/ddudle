@@ -212,6 +212,83 @@ describe('admin authorization', () => {
       }),
     );
   });
+
+  it('allows moderation operators to list open reports', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: `report-admin-${Date.now()}`,
+        name: 'Report Admin Board',
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+    const author = await createUser(prisma, 'report-author');
+    const reporter = await createUser(prisma, 'reporter-user');
+    const operator = await createUser(prisma, 'moderation-manager');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'moderation.manage');
+
+    const post = await prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: author.id,
+        title: 'Reported from admin list',
+        contentMarkdown: 'needs moderation',
+      },
+    });
+    const comment = await prisma.comment.create({
+      data: {
+        postId: post.id,
+        authorId: author.id,
+        contentMarkdown: 'reported comment',
+      },
+    });
+
+    await prisma.report.createMany({
+      data: [
+        {
+          reporterId: reporter.id,
+          targetType: 'POST',
+          targetId: post.id,
+          reason: 'spam',
+        },
+        {
+          reporterId: reporter.id,
+          targetType: 'COMMENT',
+          targetId: comment.id,
+          reason: 'abuse',
+        },
+      ],
+    });
+
+    const response = await request(app.getHttpServer())
+      .get('/admin/reports')
+      .set('Cookie', cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          targetType: 'POST',
+          targetId: post.id,
+          reason: 'spam',
+          status: 'OPEN',
+        }),
+        expect.objectContaining({
+          targetType: 'COMMENT',
+          targetId: comment.id,
+          reason: 'abuse',
+          status: 'OPEN',
+        }),
+      ]),
+    });
+  });
 });
 
 async function createUser(prisma: PrismaService, nicknamePrefix: string) {

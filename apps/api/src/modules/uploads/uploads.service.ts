@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
+import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
 
 const allowedImageTypes = new Map<string, Set<string>>([
@@ -13,10 +15,12 @@ const allowedImageTypes = new Map<string, Set<string>>([
 
 @Injectable()
 export class UploadsService {
-  async createPresignedUpload(userId: string, dto: CreateUploadDto) {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async createPresignedUpload(_userId: string, dto: CreateUploadDto) {
     const extension = this.assertImage(dto.filename, dto.mimeType, dto.size);
     const baseUrl = this.getUploadBaseUrl();
-    const objectKey = `${userId}/${randomUUID()}${extension || ''}`;
+    const objectKey = `attachments/${randomUUID()}${extension || ''}`;
 
     return {
       objectKey,
@@ -31,6 +35,7 @@ export class UploadsService {
 
   async storeUploadedObject(
     objectKey: string,
+    ownerId: string,
     body: AsyncIterable<Buffer | string>,
     contentType: string | undefined,
   ) {
@@ -50,7 +55,13 @@ export class UploadsService {
 
     await mkdir(dirname(filePath), { recursive: true });
     await writeFile(filePath, buffer);
-    await writeFile(`${filePath}.metadata.json`, JSON.stringify({ contentType: normalizedContentType }));
+    await writeFile(
+      `${filePath}.metadata.json`,
+      JSON.stringify({
+        contentType: normalizedContentType,
+        ownerId,
+      } satisfies StoredUploadMetadata),
+    );
   }
 
   async readUploadedObject(objectKey: string) {
@@ -62,14 +73,54 @@ export class UploadsService {
         readFile(filePath),
         readFile(`${filePath}.metadata.json`, 'utf8').catch(() => ''),
       ]);
+      const storedMetadata = this.readStoredMetadata(metadata);
 
       return {
         buffer,
-        contentType: this.readStoredContentType(objectKey, metadata),
+        contentType: storedMetadata.contentType
+          ? this.normalizeStoredContentType(objectKey, storedMetadata.contentType)
+          : this.readStoredContentType(objectKey, metadata),
+        ownerId: storedMetadata.ownerId ?? null,
       };
     } catch {
       throw new NotFoundException('uploaded object not found');
     }
+  }
+
+  async isPublicAttachment(objectKey: string) {
+    this.assertObjectKey(objectKey);
+    const [postRows, commentRows] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT p.id
+        FROM \`Post\` p
+        INNER JOIN \`Board\` b
+          ON b.id = p.boardId
+         AND b.isActive = true
+        INNER JOIN \`BoardPolicy\` bp
+          ON bp.boardId = b.id
+         AND bp.readRule = 'PUBLIC'
+        WHERE p.imageObjectKeys IS NOT NULL
+          AND JSON_CONTAINS(p.imageObjectKeys, JSON_ARRAY(${objectKey}))
+        LIMIT 1
+      `),
+      this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+        SELECT c.id
+        FROM \`Comment\` c
+        INNER JOIN \`Post\` p
+          ON p.id = c.postId
+        INNER JOIN \`Board\` b
+          ON b.id = p.boardId
+         AND b.isActive = true
+        INNER JOIN \`BoardPolicy\` bp
+          ON bp.boardId = b.id
+         AND bp.readRule = 'PUBLIC'
+        WHERE c.imageObjectKeys IS NOT NULL
+          AND JSON_CONTAINS(c.imageObjectKeys, JSON_ARRAY(${objectKey}))
+        LIMIT 1
+      `),
+    ]);
+
+    return postRows.length > 0 || commentRows.length > 0;
   }
 
   private assertImage(filename: string, mimeType: string, size: number) {
@@ -109,18 +160,24 @@ export class UploadsService {
   }
 
   private readStoredContentType(objectKey: string, metadata: string) {
-    if (metadata) {
-      try {
-        const parsed = JSON.parse(metadata) as { contentType?: string };
-        if (parsed.contentType) {
-          return parsed.contentType;
-        }
-      } catch {
-        // Ignore invalid metadata and fall back to extension-based detection.
-      }
+    const parsed = this.readStoredMetadata(metadata);
+    if (parsed.contentType) {
+      return parsed.contentType;
     }
 
     return extensionToMimeType.get(extname(objectKey).toLowerCase()) ?? 'application/octet-stream';
+  }
+
+  private readStoredMetadata(metadata: string): StoredUploadMetadata {
+    if (!metadata) {
+      return {};
+    }
+
+    try {
+      return JSON.parse(metadata) as StoredUploadMetadata;
+    } catch {
+      return {};
+    }
   }
 
   private getStoragePath(objectKey: string) {
@@ -137,6 +194,11 @@ export class UploadsService {
     }
   }
 }
+
+type StoredUploadMetadata = {
+  contentType?: string;
+  ownerId?: string;
+};
 
 const extensionToMimeType = new Map<string, string>([
   ['.gif', 'image/gif'],

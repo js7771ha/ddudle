@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
+import { fetchAdminJson } from '../../../components/admin/admin-api';
 import { hasAdminPermission } from '../../../components/admin/admin-nav';
 import { ReportTable } from '../../../components/admin/report-table';
+import type { AdminReportsResponse } from '../../../components/admin/admin-types';
 import { getSessionUser } from '../../../lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -12,13 +14,15 @@ export default async function AdminReportsPage() {
     notFound();
   }
 
+  const response = await fetchAdminJson<AdminReportsResponse>('/admin/reports');
+
   return (
     <div>
       <h2>신고 검토</h2>
-      <p>신고 생성은 이미 공개 서비스에서 동작하며, 상세 검토 UI는 다음 작업에서 확장합니다.</p>
+      <p>열린 신고를 최근 접수 순으로 확인합니다.</p>
       <ReportTable
-        rows={[]}
-        emptyMessage="열린 신고 목록 API는 아직 연결되지 않았습니다. 현재는 권한 기반 콘솔 진입과 메뉴 노출만 고정했습니다."
+        rows={response.items}
+        emptyMessage="열린 신고가 없습니다."
       />
     </div>
   );
