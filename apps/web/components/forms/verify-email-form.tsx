@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-export function VerifyEmailForm() {
+export function VerifyEmailForm({ token }: { token: string }) {
   const router = useRouter();
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -14,10 +14,7 @@ export function VerifyEmailForm() {
     setMessage(null);
 
     try {
-      const response = await fetch(`${getApiBaseUrl()}/auth/verify-email`, {
-        method: 'POST',
-        credentials: 'include',
-      });
+      const response = await submitVerifyEmailRequest(fetch, token);
 
       if (!response.ok) {
         setMessage('이메일 인증 상태를 갱신하지 못했습니다. 다시 시도해 주세요.');
@@ -39,6 +36,17 @@ export function VerifyEmailForm() {
       {message ? <p aria-live="polite">{message}</p> : null}
     </form>
   );
+}
+
+export function submitVerifyEmailRequest(fetchFn: typeof fetch, token: string) {
+  return fetchFn(`${getApiBaseUrl()}/auth/verify-email`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ token }),
+  });
 }
 
 function getApiBaseUrl() {

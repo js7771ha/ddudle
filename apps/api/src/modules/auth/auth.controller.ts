@@ -10,6 +10,7 @@ import {
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { VerifyEmailDto } from './dto/verify-email.dto';
 import { clearSessionCookie, createSessionCookie } from './session';
 
 @Controller('auth')
@@ -27,8 +28,8 @@ export class AuthController {
     @Res({ passthrough: true }) response: ResponseLike,
   ) {
     const user = await this.authService.login(dto);
-    response.setHeader('Set-Cookie', createSessionCookie(user.id));
-    return user;
+    response.setHeader('Set-Cookie', createSessionCookie(user.sessionToken));
+    return user.user;
   }
 
   @Get('me')
@@ -44,15 +45,17 @@ export class AuthController {
   @Post('verify-email')
   async verifyEmail(
     @Headers('cookie') cookieHeader: string | undefined,
-    @Res({ passthrough: true }) response: ResponseLike,
+    @Body() dto: VerifyEmailDto,
   ) {
-    const user = await this.authService.verifyEmail(cookieHeader);
-    response.setHeader('Set-Cookie', createSessionCookie(user.id));
-    return user;
+    return this.authService.verifyEmail(cookieHeader, dto.token);
   }
 
   @Post('logout')
-  logout(@Res({ passthrough: true }) response: ResponseLike) {
+  async logout(
+    @Headers('cookie') cookieHeader: string | undefined,
+    @Res({ passthrough: true }) response: ResponseLike,
+  ) {
+    await this.authService.logout(cookieHeader);
     response.setHeader('Set-Cookie', clearSessionCookie());
     return { ok: true };
   }

@@ -11,7 +11,7 @@ export class CommentsController {
   ) {}
 
   @Post(':postId/comments')
-  create(
+  async create(
     @Param('postId') postId: string,
     @Headers('x-user-id') userId: string | undefined,
     @Req() request: RequestLike,
@@ -19,7 +19,7 @@ export class CommentsController {
   ) {
     return this.commentsService.create(
       postId,
-      this.accessPolicyService.resolveActorId(userId, request),
+      await this.accessPolicyService.resolveSessionActorId(userId, request),
       dto,
     );
   }

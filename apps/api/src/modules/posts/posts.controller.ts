@@ -16,7 +16,7 @@ export class PostsController {
   }
 
   @Post('boards/:slug/posts')
-  create(
+  async create(
     @Param('slug') boardSlug: string,
     @Headers('x-user-id') userId: string | undefined,
     @Req() request: RequestLike,
@@ -24,7 +24,7 @@ export class PostsController {
   ) {
     return this.postsService.create(
       boardSlug,
-      this.accessPolicyService.resolveActorId(userId, request),
+      await this.accessPolicyService.resolveSessionActorId(userId, request),
       dto,
     );
   }

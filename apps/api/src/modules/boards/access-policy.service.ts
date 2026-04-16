@@ -1,24 +1,54 @@
 import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserStatus, WriteAccessRule } from '@prisma/client';
-import { readSessionUserId } from '../auth/session';
+import { PrismaService } from '../../prisma/prisma.service';
+import { hashOpaqueToken, readSessionToken } from '../auth/session';
 import { UsersService } from '../users/users.service';
 
 @Injectable()
 export class AccessPolicyService {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly usersService: UsersService,
+  ) {}
 
-  resolveActorId(interimHeaderUserId: string | undefined, request?: RequestLike) {
+  resolveActorId(interimHeaderUserId: string | undefined) {
     const userId = interimHeaderUserId?.trim();
     if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
       return userId;
     }
 
-    const sessionUserId = readSessionUserId(request?.headers?.cookie);
-    if (!sessionUserId) {
+    throw new UnauthorizedException('authentication required');
+  }
+
+  async resolveSessionActorId(interimHeaderUserId: string | undefined, request?: RequestLike) {
+    const userId = interimHeaderUserId?.trim();
+    if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
+      return userId;
+    }
+
+    const sessionToken = readSessionToken(request?.headers?.cookie);
+    if (!sessionToken) {
       throw new UnauthorizedException('authentication required');
     }
 
-    return sessionUserId;
+    const session = await this.prisma.userSession.findFirst({
+      where: {
+        tokenHash: hashOpaqueToken(sessionToken),
+        revokedAt: null,
+        expiresAt: {
+          gt: new Date(),
+        },
+      },
+      select: {
+        userId: true,
+      },
+    });
+
+    if (!session) {
+      throw new UnauthorizedException('authentication required');
+    }
+
+    return session.userId;
   }
 
   async assertCanWrite(rule: WriteAccessRule, userId: string) {

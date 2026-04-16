@@ -158,7 +158,10 @@ describe('posts and comments', () => {
       nickname: `cw${suffix}`,
     };
 
-    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
 
     const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
       email: credentials.email,
@@ -167,7 +170,10 @@ describe('posts and comments', () => {
 
     const verifyResponse = await request(app.getHttpServer())
       .post('/auth/verify-email')
-      .set('Cookie', loginResponse.headers['set-cookie']);
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/cookie-writer/posts')

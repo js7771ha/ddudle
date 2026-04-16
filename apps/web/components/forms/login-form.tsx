@@ -16,14 +16,7 @@ export function LoginForm() {
     setMessage(null);
 
     try {
-      const response = await fetch(`${getApiBaseUrl()}/auth/login`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
+      const response = await submitLoginRequest(fetch, { email, password });
 
       if (!response.ok) {
         setMessage('로그인에 실패했습니다. 이메일과 비밀번호를 다시 확인해 주세요.');
@@ -67,6 +60,23 @@ export function LoginForm() {
       {message ? <p aria-live="polite">{message}</p> : null}
     </form>
   );
+}
+
+export function submitLoginRequest(
+  fetchFn: typeof fetch,
+  credentials: {
+    email: string;
+    password: string;
+  },
+) {
+  return fetchFn(`${getApiBaseUrl()}/auth/login`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(credentials),
+  });
 }
 
 function getApiBaseUrl() {

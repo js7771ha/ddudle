@@ -50,15 +50,27 @@ describe('auth registration', () => {
       where: { email },
       select: {
         email: true,
+        id: true,
         nickname: true,
         passwordHash: true,
         status: true,
       },
     });
+    const verificationArtifact = storedUser
+      ? await prisma.emailVerificationToken.findUnique({
+          where: { userId: storedUser.id },
+          select: {
+            tokenHash: true,
+            consumedAt: true,
+          },
+        })
+      : null;
 
     expect(response.status).toBe(201);
     expect(response.body.status).toBe('pending_verification');
+    expect(response.body.verificationToken).toEqual(expect.any(String));
     expect(storedUser).toEqual({
+      id: expect.any(String),
       email,
       nickname: `user${suffix}`,
       passwordHash: expect.any(String),
@@ -66,6 +78,10 @@ describe('auth registration', () => {
     });
     expect(storedUser?.passwordHash).not.toBe(password);
     expect(storedUser?.passwordHash).toContain(':');
+    expect(verificationArtifact).toEqual({
+      tokenHash: expect.any(String),
+      consumedAt: null,
+    });
   });
 
   it('rejects an invalid registration payload', async () => {
@@ -129,11 +145,26 @@ describe('auth registration', () => {
       email: credentials.email,
       password: credentials.password,
     });
+    const sessionRecord = await prisma.userSession.findFirst({
+      where: {
+        user: {
+          email: credentials.email,
+        },
+      },
+      select: {
+        tokenHash: true,
+        revokedAt: true,
+      },
+    });
 
     expect(loginResponse.status).toBe(201);
     expect(loginResponse.headers['set-cookie']).toEqual(
       expect.arrayContaining([expect.stringContaining('ddudle_session=')]),
     );
+    expect(sessionRecord).toEqual({
+      tokenHash: expect.any(String),
+      revokedAt: null,
+    });
 
     const meResponse = await request(app.getHttpServer())
       .get('/auth/me')
@@ -149,12 +180,92 @@ describe('auth registration', () => {
     );
   });
 
-  it('upgrades the logged-in member to active via verify-email', async () => {
+  it('revokes the stored session on logout', async () => {
+    const suffix = Date.now();
+    const credentials = {
+      email: `logout-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `logout${suffix}`,
+    };
+
+    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const logoutResponse = await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Cookie', loginResponse.headers['set-cookie']);
+
+    expect(logoutResponse.status).toBe(201);
+
+    const meAfterLogoutResponse = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', loginResponse.headers['set-cookie']);
+
+    expect(meAfterLogoutResponse.status).toBe(401);
+  });
+
+  it('upgrades the logged-in member to active via verify-email with a stored artifact', async () => {
     const suffix = Date.now();
     const credentials = {
       email: `verify-${suffix}@example.com`,
       password: 'Password123!',
       nickname: `verify${suffix}`,
+    };
+
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
+
+    expect(verifyResponse.status).toBe(201);
+    expect(verifyResponse.body).toEqual(
+      expect.objectContaining({
+        nickname: credentials.nickname,
+        status: 'active',
+      }),
+    );
+
+    const meResponse = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie']);
+    const storedUser = await prisma.user.findUnique({
+      where: { email: credentials.email },
+      select: {
+        emailVerifiedAt: true,
+        status: true,
+      },
+    });
+
+    expect(meResponse.status).toBe(200);
+    expect(meResponse.body.status).toBe('active');
+    expect(storedUser).toEqual({
+      emailVerifiedAt: expect.any(Date),
+      status: 'ACTIVE',
+    });
+  });
+
+  it('rejects verify-email when the artifact token is missing', async () => {
+    const suffix = Date.now();
+    const credentials = {
+      email: `missing-token-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `missing${suffix}`,
     };
 
     await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
@@ -168,19 +279,6 @@ describe('auth registration', () => {
       .post('/auth/verify-email')
       .set('Cookie', loginResponse.headers['set-cookie']);
 
-    expect(verifyResponse.status).toBe(201);
-    expect(verifyResponse.body).toEqual(
-      expect.objectContaining({
-        nickname: credentials.nickname,
-        status: 'active',
-      }),
-    );
-
-    const meResponse = await request(app.getHttpServer())
-      .get('/auth/me')
-      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie']);
-
-    expect(meResponse.status).toBe(200);
-    expect(meResponse.body.status).toBe('active');
+    expect(verifyResponse.status).toBe(400);
   });
 });

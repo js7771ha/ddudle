@@ -1,54 +1,30 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
-const SESSION_COOKIE_NAME = 'ddudle_session';
+export const SESSION_COOKIE_NAME = 'ddudle_session';
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 
-export function createSessionCookie(userId: string) {
-  const maxAge = 60 * 60 * 24 * 7;
-  const value = createSessionToken(userId);
-
-  return `${SESSION_COOKIE_NAME}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`;
+export function createSessionCookie(sessionToken: string) {
+  return `${SESSION_COOKIE_NAME}=${sessionToken}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}`;
 }
 
 export function clearSessionCookie() {
   return `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
 }
 
-export function readSessionUserId(cookieHeader: string | undefined) {
-  const token = readCookie(cookieHeader, SESSION_COOKIE_NAME);
-  if (!token) {
-    return null;
-  }
-
-  const [userId, providedSignature] = token.split('.');
-  if (!userId || !providedSignature) {
-    return null;
-  }
-
-  const expectedSignature = sign(userId);
-  const providedBuffer = Buffer.from(providedSignature);
-  const expectedBuffer = Buffer.from(expectedSignature);
-
-  if (providedBuffer.length !== expectedBuffer.length) {
-    return null;
-  }
-
-  if (!timingSafeEqual(providedBuffer, expectedBuffer)) {
-    return null;
-  }
-
-  return userId;
+export function createOpaqueToken() {
+  return randomBytes(32).toString('base64url');
 }
 
-function createSessionToken(userId: string) {
-  return `${userId}.${sign(userId)}`;
+export function hashOpaqueToken(token: string) {
+  return createHash('sha256').update(token).digest('hex');
 }
 
-function sign(userId: string) {
-  return createHmac('sha256', getSessionSecret()).update(userId).digest('base64url');
+export function getSessionExpiryDate() {
+  return new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
 }
 
-function getSessionSecret() {
-  return process.env.JWT_ACCESS_SECRET ?? 'ddudle-dev-session-secret';
+export function readSessionToken(cookieHeader: string | undefined) {
+  return readCookie(cookieHeader, SESSION_COOKIE_NAME);
 }
 
 function readCookie(cookieHeader: string | undefined, name: string) {
