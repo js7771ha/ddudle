@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import { BoardList } from '../components/board-list';
 import { getPublicBoards } from '../lib/api';
 
+export const dynamic = 'force-dynamic';
+
 export default function HomePage() {
   return (
     <Suspense fallback={<HomePageShell boards={[]} />}>
