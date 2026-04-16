@@ -18,6 +18,8 @@ model User {
   updatedAt       DateTime     @updatedAt
   roles           UserRole[]
   profile         UserProfile?
+  posts           Post[]
+  comments        Comment[]
 }
 
 model UserProfile {
@@ -66,8 +68,63 @@ model RolePermission {
   @@id([roleId, permissionId])
 }
 
+model Board {
+  id        String      @id @default(cuid())
+  slug      String      @unique
+  name      String
+  isActive  Boolean     @default(true)
+  sortOrder Int         @default(0)
+  policy    BoardPolicy?
+  posts     Post[]
+}
+
+model BoardPolicy {
+  id               String       @id @default(cuid())
+  boardId          String       @unique
+  identityMode     IdentityMode
+  readRule         AccessRule   @default(PUBLIC)
+  writeRule        AccessRule   @default(VERIFIED_MEMBER)
+  showTopAd        Boolean      @default(false)
+  showListMiddleAd Boolean      @default(false)
+  showBottomAd     Boolean      @default(false)
+  board            Board        @relation(fields: [boardId], references: [id], onDelete: Cascade)
+}
+
+model Post {
+  id              String    @id @default(cuid())
+  boardId         String
+  authorId        String
+  title           String
+  contentMarkdown String    @db.LongText
+  createdAt       DateTime  @default(now())
+  author          User      @relation(fields: [authorId], references: [id])
+  board           Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  comments        Comment[]
+}
+
+model Comment {
+  id              String   @id @default(cuid())
+  postId          String
+  authorId        String
+  contentMarkdown String   @db.LongText
+  createdAt       DateTime @default(now())
+  author          User     @relation(fields: [authorId], references: [id])
+  post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
 enum UserStatus {
   PENDING_VERIFICATION
   ACTIVE
   SUSPENDED
+}
+
+enum IdentityMode {
+  REAL_NAME
+  NICKNAME
+  PUBLIC_ANONYMOUS
+}
+
+enum AccessRule {
+  PUBLIC
+  VERIFIED_MEMBER
 }
