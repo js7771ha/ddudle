@@ -248,6 +248,51 @@ describe('uploads', () => {
     expect(Buffer.compare(previewResponse.body as Buffer, uploadBody)).toBe(0);
   });
 
+  it('rejects direct attachment uploads when no presign grant exists', async () => {
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-no-grant');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const response = await request(app.getHttpServer())
+      .put('/uploads/attachments/no-grant.png')
+      .set('x-user-id', user.id)
+      .set('content-type', 'image/png')
+      .send(Buffer.from('unauthorized'));
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toContain('upload grant');
+  });
+
+  it('rejects overwriting an already uploaded attachment', async () => {
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-overwrite');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const presignResponse = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('x-user-id', user.id)
+      .send({
+        filename: 'overwrite.png',
+        mimeType: 'image/png',
+        size: 1024,
+      })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .put(`/uploads/${presignResponse.body.objectKey}`)
+      .set('x-user-id', user.id)
+      .set('content-type', 'image/png')
+      .send(Buffer.from('first-write'))
+      .expect(200);
+
+    const secondWrite = await request(app.getHttpServer())
+      .put(`/uploads/${presignResponse.body.objectKey}`)
+      .set('x-user-id', user.id)
+      .set('content-type', 'image/png')
+      .send(Buffer.from('second-write'));
+
+    expect(secondWrite.status).toBe(404);
+    expect(secondWrite.body.message).toContain('upload grant');
+  });
+
   it('keeps unattached uploads private while still allowing the authenticated uploader to preview them', async () => {
     const suffix = Date.now().toString().slice(-6);
     const credentials = {
@@ -369,7 +414,17 @@ describe('uploads', () => {
 
     expect(publicAttachmentResponse.headers['content-type']).toContain('image/png');
 
-    const hiddenKey = 'attachments/hidden-proof.png';
+    const hiddenPresignResponse = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('x-user-id', uploadUser.id)
+      .send({
+        filename: 'hidden-proof.png',
+        mimeType: 'image/png',
+        size: 1024,
+      })
+      .expect(201);
+
+    const hiddenKey = hiddenPresignResponse.body.objectKey;
     await request(app.getHttpServer())
       .put(`/uploads/${hiddenKey}`)
       .set('x-user-id', uploadUser.id)

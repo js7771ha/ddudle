@@ -171,6 +171,8 @@ describe('compose services', () => {
     expect(result.stdout).toContain(
       `NEXT_PUBLIC_API_BASE_URL: ${composeDefaults.NEXT_PUBLIC_API_BASE_URL}`,
     );
+    expect(result.stdout).toContain('source: uploads-data');
+    expect(result.stdout).toContain('target: /tmp/ddudle-uploads');
     expect(result.stdout).not.toContain('mysql://poisoned:poisoned@bad-host:3306/bad-db');
     expect(result.stdout).not.toContain('http://poisoned-api:3001');
     expect(result.stdout).not.toContain('poisoned-access');
