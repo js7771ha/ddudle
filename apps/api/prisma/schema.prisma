@@ -1,0 +1,225 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique
+  passwordHash      String
+  nickname          String             @unique
+  status            UserStatus         @default(PENDING_VERIFICATION)
+  emailVerifiedAt   DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  roles             UserRole[]
+  profile           UserProfile?
+  sessions          UserSession[]
+  emailVerificationToken EmailVerificationToken?
+  posts             Post[]
+  comments          Comment[]
+  reports           Report[]           @relation("ReportedBy")
+  moderationActions ModerationAction[] @relation("ModeratedBy")
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EmailVerificationToken {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  tokenHash  String   @unique
+  createdAt  DateTime @default(now())
+  consumedAt DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UserProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  permissions RolePermission[]
+  users       UserRole[]
+}
+
+model Permission {
+  id        String           @id @default(cuid())
+  code      String           @unique
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  roles     RolePermission[]
+}
+
+model UserRole {
+  userId     String
+  roleId     String
+  assignedAt DateTime @default(now())
+  role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  grantedAt    DateTime   @default(now())
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model Board {
+  id        String       @id @default(cuid())
+  slug      String       @unique
+  name      String
+  isActive  Boolean      @default(true)
+  sortOrder Int          @default(0)
+  policy    BoardPolicy?
+  posts     Post[]
+}
+
+model BoardPolicy {
+  id               String          @id @default(cuid())
+  boardId          String          @unique
+  identityMode     IdentityMode
+  readRule         AccessRule      @default(PUBLIC)
+  writeRule        WriteAccessRule @default(VERIFIED_MEMBER)
+  showTopAd        Boolean         @default(false)
+  showListMiddleAd Boolean         @default(false)
+  showBottomAd     Boolean         @default(false)
+  board            Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
+}
+
+model Post {
+  id              String    @id @default(cuid())
+  boardId         String
+  authorId        String
+  title           String
+  contentMarkdown String    @db.LongText
+  imageObjectKeys Json?
+  createdAt       DateTime  @default(now())
+  author          User      @relation(fields: [authorId], references: [id])
+  board           Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  comments        Comment[]
+}
+
+model Comment {
+  id              String   @id @default(cuid())
+  postId          String
+  authorId        String
+  contentMarkdown String   @db.LongText
+  imageObjectKeys Json?
+  createdAt       DateTime @default(now())
+  author          User     @relation(fields: [authorId], references: [id])
+  post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model Report {
+  id                String             @id @default(cuid())
+  reporterId        String
+  targetType        ReportTarget
+  targetId          String
+  reason            String             @db.VarChar(500)
+  status            ReportStatus       @default(OPEN)
+  createdAt         DateTime           @default(now())
+  reporter          User               @relation("ReportedBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  moderationActions ModerationAction[]
+
+  @@index([reporterId])
+  @@index([targetType, targetId])
+}
+
+model ModerationAction {
+  id         String         @id @default(cuid())
+  reportId   String?
+  actorId    String
+  actionType ModerationType
+  targetType ReportTarget
+  targetId   String
+  note       String         @db.VarChar(1000)
+  createdAt  DateTime       @default(now())
+  actor      User           @relation("ModeratedBy", fields: [actorId], references: [id], onDelete: Cascade)
+  report     Report?        @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+  @@index([actorId])
+  @@index([targetType, targetId])
+}
+
+model AdSlot {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  placement   AdPlacement
+  adsenseSlot String
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum IdentityMode {
+  REAL_NAME
+  NICKNAME
+  PUBLIC_ANONYMOUS
+}
+
+enum AccessRule {
+  PUBLIC
+  VERIFIED_MEMBER
+}
+
+enum WriteAccessRule {
+  VERIFIED_MEMBER
+}
+
+enum ReportTarget {
+  POST
+  COMMENT
+  USER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationType {
+  NOTE
+  HIDE_POST
+  HIDE_COMMENT
+  SUSPEND_USER
+}
+
+enum AdPlacement {
+  BOARD_TOP
+  BOARD_LIST_MIDDLE
+  BOARD_BOTTOM
+}

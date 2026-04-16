@@ -1,0 +1,132 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { AccessPolicyService } from '../boards/access-policy.service';
+import { readImageObjectKeys, serializePublicAuthorName } from '../boards/public-serialization';
+import { CreatePostDto } from './dto/create-post.dto';
+import { UploadsService } from '../uploads/uploads.service';
+
+const PUBLIC_POST_COMMENT_LIMIT = 50;
+
+@Injectable()
+export class PostsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accessPolicyService: AccessPolicyService,
+    private readonly uploadsService: UploadsService,
+  ) {}
+
+  async create(boardSlug: string, userId: string, dto: CreatePostDto) {
+    const board = await this.prisma.board.findUnique({
+      where: { slug: boardSlug },
+      include: { policy: true },
+    });
+
+    if (!board) {
+      throw new NotFoundException(`board not found: ${boardSlug}`);
+    }
+
+    await this.accessPolicyService.assertCanWrite(
+      board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
+      userId,
+    );
+    await this.uploadsService.assertOwnedAttachments(userId, dto.imageObjectKeys);
+
+    return this.prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: userId,
+        title: dto.title,
+        contentMarkdown: dto.contentMarkdown,
+        imageObjectKeys: toJsonArray(dto.imageObjectKeys),
+      },
+    });
+  }
+
+  async findPublicPost(postId: string) {
+    const post = await this.prisma.post.findFirst({
+      where: {
+        id: postId,
+        board: {
+          isActive: true,
+          policy: {
+            is: {
+              readRule: AccessRule.PUBLIC,
+            },
+          },
+        },
+      },
+      include: {
+        author: {
+          select: {
+            nickname: true,
+          },
+        },
+        board: {
+          select: {
+            slug: true,
+            name: true,
+            policy: {
+              select: {
+                identityMode: true,
+              },
+            },
+          },
+        },
+        comments: {
+          take: PUBLIC_POST_COMMENT_LIMIT,
+          orderBy: {
+            createdAt: 'asc',
+          },
+          include: {
+            author: {
+              select: {
+                nickname: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException(`post not found: ${postId}`);
+    }
+
+    return {
+      post: {
+        id: post.id,
+        title: post.title,
+        contentMarkdown: post.contentMarkdown,
+        createdAt: post.createdAt.toISOString(),
+        authorName: serializePublicAuthorName(
+          post.board.policy?.identityMode,
+          post.author.nickname,
+        ),
+        imageObjectKeys: readImageObjectKeys(post.imageObjectKeys),
+        board: {
+          slug: post.board.slug,
+          name: post.board.name,
+        },
+      },
+      comments: post.comments.map((comment) => ({
+        id: comment.id,
+        authorName: serializePublicAuthorName(
+          post.board.policy?.identityMode,
+          comment.author.nickname,
+        ),
+        contentMarkdown: comment.contentMarkdown,
+        createdAt: comment.createdAt.toISOString(),
+        imageObjectKeys: readImageObjectKeys(comment.imageObjectKeys),
+      })),
+    };
+  }
+}
+
+function toJsonArray(values: string[] | undefined): Prisma.JsonArray | undefined {
+  if (!values || values.length === 0) {
+    return undefined;
+  }
+
+  return [...values];
+}
