@@ -1,0 +1,4 @@
+*.db
+*.db-*
+prisma/*.db
+prisma/*.db-*
