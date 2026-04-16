@@ -98,8 +98,11 @@ export function cleanupDatabases() {
 
 function waitForMySql(containerName: string) {
   const deadline = Date.now() + 60_000;
+  let attempt = 0;
+  let lastOutput = '';
 
   while (Date.now() < deadline) {
+    attempt += 1;
     const pingResult = spawnSync(
       'docker',
       ['exec', containerName, 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uroot', '-proot'],
@@ -108,10 +111,19 @@ function waitForMySql(containerName: string) {
       },
     );
 
+    lastOutput = `${pingResult.stdout}${pingResult.stderr}`.trim();
     if (pingResult.status === 0) {
       return;
     }
+
+    sleep(Math.min(1_000, attempt * 100));
   }
 
-  throw new Error(`mysql container did not become ready: ${containerName}`);
+  throw new Error(
+    `mysql container did not become ready: ${containerName}\nlast output:\n${lastOutput || '(no output)'}`,
+  );
+}
+
+function sleep(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
