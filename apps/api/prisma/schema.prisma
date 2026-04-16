@@ -8,18 +8,20 @@ datasource db {
 }
 
 model User {
-  id              String       @id @default(cuid())
-  email           String       @unique
-  passwordHash    String
-  nickname        String       @unique
-  status          UserStatus   @default(PENDING_VERIFICATION)
-  emailVerifiedAt DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
-  roles           UserRole[]
-  profile         UserProfile?
-  posts           Post[]
-  comments        Comment[]
+  id                String             @id @default(cuid())
+  email             String             @unique
+  passwordHash      String
+  nickname          String             @unique
+  status            UserStatus         @default(PENDING_VERIFICATION)
+  emailVerifiedAt   DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  roles             UserRole[]
+  profile           UserProfile?
+  posts             Post[]
+  comments          Comment[]
+  reports           Report[]           @relation("ReportedBy")
+  moderationActions ModerationAction[] @relation("ModeratedBy")
 }
 
 model UserProfile {
@@ -69,25 +71,25 @@ model RolePermission {
 }
 
 model Board {
-  id        String      @id @default(cuid())
-  slug      String      @unique
+  id        String       @id @default(cuid())
+  slug      String       @unique
   name      String
-  isActive  Boolean     @default(true)
-  sortOrder Int         @default(0)
+  isActive  Boolean      @default(true)
+  sortOrder Int          @default(0)
   policy    BoardPolicy?
   posts     Post[]
 }
 
 model BoardPolicy {
-  id               String       @id @default(cuid())
-  boardId          String       @unique
+  id               String          @id @default(cuid())
+  boardId          String          @unique
   identityMode     IdentityMode
-  readRule         AccessRule   @default(PUBLIC)
+  readRule         AccessRule      @default(PUBLIC)
   writeRule        WriteAccessRule @default(VERIFIED_MEMBER)
-  showTopAd        Boolean      @default(false)
-  showListMiddleAd Boolean      @default(false)
-  showBottomAd     Boolean      @default(false)
-  board            Board        @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  showTopAd        Boolean         @default(false)
+  showListMiddleAd Boolean         @default(false)
+  showBottomAd     Boolean         @default(false)
+  board            Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
 }
 
 model Post {
@@ -112,6 +114,45 @@ model Comment {
   post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
 }
 
+model Report {
+  id                String             @id @default(cuid())
+  reporterId        String
+  targetType        ReportTarget
+  targetId          String
+  reason            String             @db.VarChar(500)
+  status            ReportStatus       @default(OPEN)
+  createdAt         DateTime           @default(now())
+  reporter          User               @relation("ReportedBy", fields: [reporterId], references: [id], onDelete: Cascade)
+  moderationActions ModerationAction[]
+
+  @@index([reporterId])
+  @@index([targetType, targetId])
+}
+
+model ModerationAction {
+  id         String         @id @default(cuid())
+  reportId   String?
+  actorId    String
+  actionType ModerationType
+  targetType ReportTarget
+  targetId   String
+  note       String         @db.VarChar(1000)
+  createdAt  DateTime       @default(now())
+  actor      User           @relation("ModeratedBy", fields: [actorId], references: [id], onDelete: Cascade)
+  report     Report?        @relation(fields: [reportId], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+  @@index([actorId])
+  @@index([targetType, targetId])
+}
+
+model AdSlot {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  placement   AdPlacement
+  adsenseSlot String
+}
+
 enum UserStatus {
   PENDING_VERIFICATION
   ACTIVE
@@ -131,4 +172,29 @@ enum AccessRule {
 
 enum WriteAccessRule {
   VERIFIED_MEMBER
+}
+
+enum ReportTarget {
+  POST
+  COMMENT
+  USER
+}
+
+enum ReportStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationType {
+  NOTE
+  HIDE_POST
+  HIDE_COMMENT
+  SUSPEND_USER
+}
+
+enum AdPlacement {
+  BOARD_TOP
+  BOARD_LIST_MIDDLE
+  BOARD_BOTTOM
 }

@@ -34,4 +34,8 @@ export class AccessPolicyService {
       throw new ForbiddenException('verified members can write');
     }
   }
+
+  assertVerifiedMember(userId: string) {
+    return this.assertCanWrite(WriteAccessRule.VERIFIED_MEMBER, userId);
+  }
 }
