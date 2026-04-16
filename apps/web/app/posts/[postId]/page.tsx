@@ -1,3 +1,4 @@
+import { AttachmentGallery } from '../../../components/attachment-gallery';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CommentForm } from '../../../components/comment/comment-form';
@@ -32,6 +33,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <time dateTime={data.post.createdAt}>{data.post.createdAt}</time>
           </header>
           <pre>{data.post.contentMarkdown}</pre>
+          <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
         </article>
         <CommentThread comments={data.comments} />
         <section aria-labelledby="comment-form-heading">

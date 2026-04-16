@@ -1,3 +1,5 @@
+import { getServerApiBaseUrl } from './runtime-config';
+
 export type SessionStatus = 'pending_verification' | 'active' | 'suspended';
 
 export type SessionUser = {
@@ -45,5 +47,5 @@ async function readCookieHeader() {
 }
 
 function getApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+  return getServerApiBaseUrl();
 }

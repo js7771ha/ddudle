@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { getClientApiBaseUrl } from '../../lib/runtime-config';
 import type { AdminBoard, IdentityMode } from './admin-types';
 
 type BoardPolicyFormProps = {
@@ -194,5 +195,5 @@ async function updateBoardPolicy(
 }
 
 function getApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+  return getClientApiBaseUrl();
 }

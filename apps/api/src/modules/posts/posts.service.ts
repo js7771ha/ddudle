@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AccessRule, WriteAccessRule } from '@prisma/client';
+import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
+import { readImageObjectKeys, serializePublicAuthorName } from '../boards/public-serialization';
 import { CreatePostDto } from './dto/create-post.dto';
 
 const PUBLIC_POST_COMMENT_LIMIT = 50;
@@ -34,6 +35,7 @@ export class PostsService {
         authorId: userId,
         title: dto.title,
         contentMarkdown: dto.contentMarkdown,
+        imageObjectKeys: toJsonArray(dto.imageObjectKeys),
       },
     });
   }
@@ -61,6 +63,11 @@ export class PostsService {
           select: {
             slug: true,
             name: true,
+            policy: {
+              select: {
+                identityMode: true,
+              },
+            },
           },
         },
         comments: {
@@ -89,15 +96,34 @@ export class PostsService {
         title: post.title,
         contentMarkdown: post.contentMarkdown,
         createdAt: post.createdAt.toISOString(),
-        authorName: post.author.nickname,
-        board: post.board,
+        authorName: serializePublicAuthorName(
+          post.board.policy?.identityMode,
+          post.author.nickname,
+        ),
+        imageObjectKeys: readImageObjectKeys(post.imageObjectKeys),
+        board: {
+          slug: post.board.slug,
+          name: post.board.name,
+        },
       },
       comments: post.comments.map((comment) => ({
         id: comment.id,
-        authorName: comment.author.nickname,
+        authorName: serializePublicAuthorName(
+          post.board.policy?.identityMode,
+          comment.author.nickname,
+        ),
         contentMarkdown: comment.contentMarkdown,
         createdAt: comment.createdAt.toISOString(),
+        imageObjectKeys: readImageObjectKeys(comment.imageObjectKeys),
       })),
     };
   }
+}
+
+function toJsonArray(values: string[] | undefined): Prisma.JsonArray | undefined {
+  if (!values || values.length === 0) {
+    return undefined;
+  }
+
+  return [...values];
 }

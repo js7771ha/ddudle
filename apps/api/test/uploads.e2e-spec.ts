@@ -73,6 +73,66 @@ describe('uploads', () => {
     );
   });
 
+  it('rejects spoofed upload headers unless interim header mode is enabled', async () => {
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-spoofed');
+    process.env[uploadsBaseUrlEnv] = 'https://uploads.example.test/presign';
+
+    const response = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('x-user-id', user.id)
+      .send({
+        filename: 'photo.png',
+        mimeType: 'image/png',
+        size: 1024,
+      });
+
+    expect(response.status).toBe(401);
+  });
+
+  it('creates a presigned upload through the cookie-backed session flow', async () => {
+    const suffix = Date.now().toString().slice(-6);
+    const credentials = {
+      email: `upload-cookie-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `uc${suffix}`,
+    };
+    process.env[uploadsBaseUrlEnv] = 'https://uploads.example.test/presign';
+
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
+
+    const response = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
+      .send({
+        filename: 'photo.png',
+        mimeType: 'image/png',
+        size: 1024,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        objectKey: expect.stringMatching(/^[^/]+\/.+\.png$/),
+        method: 'PUT',
+      }),
+    );
+  });
+
   it('rejects unsupported mime types and oversize payloads', async () => {
     const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-invalid');
     process.env[interimActorHeaderEnv] = 'true';
@@ -122,21 +182,59 @@ describe('uploads', () => {
     expect(response.body.message).toContain('unsupported image file extension');
   });
 
-  it('fails fast when upload storage is not configured', async () => {
-    const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-missing-config');
-    process.env[interimActorHeaderEnv] = 'true';
+  it('defaults to the same-origin upload path and serves uploaded bytes back publicly', async () => {
+    const suffix = Date.now().toString().slice(-6);
+    const credentials = {
+      email: `upload-default-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `ud${suffix}`,
+    };
+    const uploadBody = Buffer.from('fake-image');
 
-    const response = await request(app.getHttpServer())
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
+
+    const cookieHeader = verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'];
+    const presignResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('Cookie', cookieHeader)
       .send({
         filename: 'photo.png',
         mimeType: 'image/png',
-        size: 1024,
+        size: uploadBody.length,
       });
 
-    expect(response.status).toBe(500);
-    expect(response.body.message).toContain('upload storage is not configured');
+    expect(presignResponse.status).toBe(201);
+    expect(presignResponse.body.uploadUrl).toBe(`/uploads/${presignResponse.body.objectKey}`);
+
+    const putResponse = await request(app.getHttpServer())
+      .put(presignResponse.body.uploadUrl)
+      .set('Cookie', cookieHeader)
+      .set('content-type', 'image/png')
+      .send(uploadBody);
+
+    expect(putResponse.status).toBe(200);
+    expect(putResponse.body).toEqual({ ok: true });
+
+    const getResponse = await request(app.getHttpServer()).get(presignResponse.body.uploadUrl);
+
+    expect(getResponse.status).toBe(200);
+    expect(getResponse.headers['content-type']).toContain('image/png');
+    expect(Buffer.compare(getResponse.body as Buffer, uploadBody)).toBe(0);
   });
 });
 

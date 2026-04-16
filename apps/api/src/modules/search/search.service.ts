@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { AccessRule } from '@prisma/client';
+import { AccessRule, IdentityMode } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializePublicAuthorName } from '../boards/public-serialization';
 
 const SEARCH_RESULT_LIMIT = 30;
 
@@ -42,6 +43,15 @@ export class SearchService {
                 contains: query,
               },
             },
+            board: {
+              policy: {
+                is: {
+                  identityMode: {
+                    not: IdentityMode.PUBLIC_ANONYMOUS,
+                  },
+                },
+              },
+            },
           },
         ],
       },
@@ -59,6 +69,11 @@ export class SearchService {
           select: {
             slug: true,
             name: true,
+            policy: {
+              select: {
+                identityMode: true,
+              },
+            },
           },
         },
       },
@@ -70,8 +85,14 @@ export class SearchService {
         title: post.title,
         contentMarkdown: post.contentMarkdown,
         createdAt: post.createdAt.toISOString(),
-        authorName: post.author.nickname,
-        board: post.board,
+        authorName: serializePublicAuthorName(
+          post.board.policy?.identityMode,
+          post.author.nickname,
+        ),
+        board: {
+          slug: post.board.slug,
+          name: post.board.name,
+        },
       })),
     };
   }

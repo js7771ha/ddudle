@@ -33,6 +33,8 @@ describe('public SSR pages', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
+    delete process.env.INTERNAL_API_BASE_URL;
+    delete process.env.NEXT_PUBLIC_UPLOADS_BASE_URL;
   });
 
   it('renders the public home shell with the ddudle brand and board links', async () => {
@@ -115,7 +117,8 @@ describe('public SSR pages', () => {
           title: '첫 글',
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
-          authorName: '작성자',
+          authorName: '익명',
+          imageObjectKeys: ['posts/post-1/cover.png'],
           board: {
             slug: 'free',
             name: '자유 게시판',
@@ -124,9 +127,10 @@ describe('public SSR pages', () => {
         comments: [
           {
             id: 'comment-1',
-            authorName: '댓글러',
+            authorName: '익명',
             contentMarkdown: '반가워요',
             createdAt: '2026-04-16T12:30:00.000Z',
+            imageObjectKeys: ['comments/comment-1/reply.png'],
           },
         ],
       }),
@@ -140,11 +144,24 @@ describe('public SSR pages', () => {
 
     expect(html).toContain('첫 글');
     expect(html).toContain('자유 게시판');
-    expect(html).toContain('작성자');
+    expect(html).toContain('익명');
     expect(html).toContain('안녕하세요');
     expect(html).toContain('반가워요');
-    expect(html).toContain('댓글러');
+    expect(html).toContain('/uploads/posts/post-1/cover.png');
+    expect(html).toContain('/uploads/comments/comment-1/reply.png');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/post-1', {
+      next: { revalidate: 30 },
+    });
+  });
+
+  it('uses the internal API base by default for SSR fetches when no public override is set', async () => {
+    delete process.env.NEXT_PUBLIC_API_BASE_URL;
+    process.env.INTERNAL_API_BASE_URL = 'http://api:3001';
+    fetchMock.mockResolvedValueOnce(jsonResponse({ items: [] }));
+
+    await HomePageContent();
+
+    expect(fetchMock).toHaveBeenCalledWith('http://api:3001/boards', {
       next: { revalidate: 30 },
     });
   });

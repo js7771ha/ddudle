@@ -1,3 +1,4 @@
+import { AttachmentGallery } from './attachment-gallery';
 import type { PublicComment } from '../lib/api';
 
 type CommentThreadProps = {
@@ -15,6 +16,7 @@ export function CommentThread({ comments }: CommentThreadProps) {
             <p>{comment.authorName}</p>
             <time dateTime={comment.createdAt}>{comment.createdAt}</time>
             <pre>{comment.contentMarkdown}</pre>
+            <AttachmentGallery objectKeys={comment.imageObjectKeys} />
           </li>
         ))}
       </ol>

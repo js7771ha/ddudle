@@ -5,6 +5,7 @@ import { describe, expect, it } from '@jest/globals';
 const repoRoot = resolve(__dirname, '../../..');
 const composeDefaults = {
   DATABASE_URL: 'mysql://ddudle:ddudle@mysql:3306/ddudle',
+  INTERNAL_API_BASE_URL: 'http://api:3001',
   JWT_ACCESS_SECRET: 'change-me-access',
   JWT_REFRESH_SECRET: 'change-me-refresh',
   MYSQL_DATABASE: 'ddudle',
@@ -13,6 +14,7 @@ const composeDefaults = {
   MYSQL_ROOT_PASSWORD: 'root',
   MINIO_ROOT_USER: 'ddudle',
   MINIO_ROOT_PASSWORD: 'ddudle123',
+  NEXT_PUBLIC_API_BASE_URL: '/api',
 };
 const dockerCliEnvKeys = [
   'DOCKER_CERT_PATH',
@@ -80,6 +82,7 @@ describe('compose services', () => {
   it('renders the compose stack from a clean checkout without leaking caller app env', () => {
     const result = runDocker(['compose', 'config'], {
       DATABASE_URL: 'mysql://poisoned:poisoned@bad-host:3306/bad-db',
+      INTERNAL_API_BASE_URL: 'http://poisoned-api:3001',
       JWT_ACCESS_SECRET: 'poisoned-access',
       JWT_REFRESH_SECRET: 'poisoned-refresh',
       MYSQL_DATABASE: 'poisoned-db',
@@ -88,10 +91,14 @@ describe('compose services', () => {
       MYSQL_ROOT_PASSWORD: 'poisoned-root',
       MINIO_ROOT_USER: 'poisoned-minio-user',
       MINIO_ROOT_PASSWORD: 'poisoned-minio-password',
+      NEXT_PUBLIC_API_BASE_URL: 'https://poisoned-public-api.example.test',
     });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`DATABASE_URL: ${composeDefaults.DATABASE_URL}`);
+    expect(result.stdout).toContain(
+      `INTERNAL_API_BASE_URL: ${composeDefaults.INTERNAL_API_BASE_URL}`,
+    );
     expect(result.stdout).toContain(`JWT_ACCESS_SECRET: ${composeDefaults.JWT_ACCESS_SECRET}`);
     expect(result.stdout).toContain(`JWT_REFRESH_SECRET: ${composeDefaults.JWT_REFRESH_SECRET}`);
     expect(result.stdout).toContain(`MYSQL_DATABASE: ${composeDefaults.MYSQL_DATABASE}`);
@@ -100,7 +107,11 @@ describe('compose services', () => {
     expect(result.stdout).toContain(`MYSQL_ROOT_PASSWORD: ${composeDefaults.MYSQL_ROOT_PASSWORD}`);
     expect(result.stdout).toContain(`MINIO_ROOT_USER: ${composeDefaults.MINIO_ROOT_USER}`);
     expect(result.stdout).toContain(`MINIO_ROOT_PASSWORD: ${composeDefaults.MINIO_ROOT_PASSWORD}`);
+    expect(result.stdout).toContain(
+      `NEXT_PUBLIC_API_BASE_URL: ${composeDefaults.NEXT_PUBLIC_API_BASE_URL}`,
+    );
     expect(result.stdout).not.toContain('mysql://poisoned:poisoned@bad-host:3306/bad-db');
+    expect(result.stdout).not.toContain('http://poisoned-api:3001');
     expect(result.stdout).not.toContain('poisoned-access');
     expect(result.stdout).not.toContain('poisoned-refresh');
     expect(result.stdout).not.toContain('poisoned-db');
@@ -109,6 +120,7 @@ describe('compose services', () => {
     expect(result.stdout).not.toContain('poisoned-root');
     expect(result.stdout).not.toContain('poisoned-minio-user');
     expect(result.stdout).not.toContain('poisoned-minio-password');
+    expect(result.stdout).not.toContain('https://poisoned-public-api.example.test');
   });
 
   it(

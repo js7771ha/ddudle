@@ -121,6 +121,7 @@ model Post {
   authorId        String
   title           String
   contentMarkdown String    @db.LongText
+  imageObjectKeys Json?
   createdAt       DateTime  @default(now())
   author          User      @relation(fields: [authorId], references: [id])
   board           Board     @relation(fields: [boardId], references: [id], onDelete: Cascade)
@@ -132,6 +133,7 @@ model Comment {
   postId          String
   authorId        String
   contentMarkdown String   @db.LongText
+  imageObjectKeys Json?
   createdAt       DateTime @default(now())
   author          User     @relation(fields: [authorId], references: [id])
   post            Post     @relation(fields: [postId], references: [id], onDelete: Cascade)

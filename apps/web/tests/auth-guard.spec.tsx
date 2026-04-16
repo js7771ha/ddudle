@@ -45,6 +45,7 @@ describe('auth guards', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
+    delete process.env.INTERNAL_API_BASE_URL;
   });
 
   it('asks unverified users to verify email before writing', () => {
@@ -205,6 +206,27 @@ describe('auth guards', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/auth/login', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: 'member@example.com',
+        password: 'Password123!',
+      }),
+    });
+  });
+
+  it('defaults client-side auth requests to the proxied /api origin path', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await submitLoginRequest(fetchMock, {
+      email: 'member@example.com',
+      password: 'Password123!',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/login', {
       method: 'POST',
       credentials: 'include',
       headers: {

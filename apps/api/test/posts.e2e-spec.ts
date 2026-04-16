@@ -207,6 +207,62 @@ describe('posts and comments', () => {
     );
   });
 
+  it('persists image object keys and masks public anonymous authors on post detail responses', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: 'anonymous-images',
+        name: 'anonymous-images board',
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'anonymous-images');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const postResponse = await request(app.getHttpServer())
+      .post('/boards/anonymous-images/posts')
+      .set('x-user-id', user.id)
+      .send({
+        title: 'Image post',
+        contentMarkdown: '# images',
+        imageObjectKeys: ['posts/post-image.png'],
+      });
+
+    expect(postResponse.status).toBe(201);
+
+    const commentResponse = await request(app.getHttpServer())
+      .post(`/posts/${postResponse.body.id}/comments`)
+      .set('x-user-id', user.id)
+      .send({
+        contentMarkdown: 'comment image',
+        imageObjectKeys: ['comments/comment-image.png'],
+      });
+
+    expect(commentResponse.status).toBe(201);
+
+    const publicResponse = await request(app.getHttpServer()).get(`/posts/${postResponse.body.id}`);
+
+    expect(publicResponse.status).toBe(200);
+    expect(publicResponse.body.post).toEqual(
+      expect.objectContaining({
+        title: 'Image post',
+        authorName: '익명',
+        imageObjectKeys: ['posts/post-image.png'],
+      }),
+    );
+    expect(publicResponse.body.comments[0]).toEqual(
+      expect.objectContaining({
+        authorName: '익명',
+        imageObjectKeys: ['comments/comment-image.png'],
+      }),
+    );
+  });
+
   it('returns a capped public post page with board metadata and earliest comments first', async () => {
     const board = await createBoard(prisma, 'public-post-detail');
     const author = await createUser(prisma, UserStatus.ACTIVE, 'public-post-author');
@@ -243,6 +299,7 @@ describe('posts and comments', () => {
         contentMarkdown: '# hello world',
         createdAt: '2026-04-16T09:00:00.000Z',
         authorName: author.nickname,
+        imageObjectKeys: [],
         board: {
           slug: 'public-post-detail',
           name: 'public-post-detail board',
@@ -255,6 +312,7 @@ describe('posts and comments', () => {
       expect.objectContaining({
         authorName: commenter.nickname,
         contentMarkdown: 'Comment 0',
+        imageObjectKeys: [],
       }),
     );
     expect(response.body.comments.at(-1)).toEqual(

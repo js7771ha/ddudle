@@ -41,11 +41,20 @@ describe('search', () => {
     const publicBoard = await createBoard(prisma, 'search-public', AccessRule.PUBLIC);
     const privateBoard = await createBoard(prisma, 'search-private', AccessRule.VERIFIED_MEMBER);
     const inactiveBoard = await createBoard(prisma, 'search-inactive', AccessRule.PUBLIC, false);
+    const anonymousBoard = await createBoard(
+      prisma,
+      'search-anonymous',
+      AccessRule.PUBLIC,
+      true,
+      IdentityMode.PUBLIC_ANONYMOUS,
+    );
 
     const titleAuthor = await createUser(prisma, 'search-title');
     const bodyAuthor = await createUser(prisma, 'search-body');
     const nicknameAuthor = await createUser(prisma, 'hello-writer');
     const hiddenAuthor = await createUser(prisma, 'search-hidden');
+    const anonymousAuthor = await createUser(prisma, 'secret-anon');
+    const anonymousNicknameAuthor = await createUser(prisma, 'hello-anonymous');
 
     await prisma.post.create({
       data: {
@@ -92,6 +101,24 @@ describe('search', () => {
       },
     });
 
+    await prisma.post.create({
+      data: {
+        boardId: anonymousBoard.id,
+        authorId: anonymousAuthor.id,
+        title: 'hello from an anonymous board',
+        contentMarkdown: 'still visible, but anonymized',
+      },
+    });
+
+    await prisma.post.create({
+      data: {
+        boardId: anonymousBoard.id,
+        authorId: anonymousNicknameAuthor.id,
+        title: 'anonymous nickname only',
+        contentMarkdown: 'should not match by nickname',
+      },
+    });
+
     const response = await request(app.getHttpServer()).get('/search?q=hello');
 
     expect(response.status).toBe(200);
@@ -121,9 +148,24 @@ describe('search', () => {
             name: 'search-public board',
           },
         }),
+        expect.objectContaining({
+          title: 'hello from an anonymous board',
+          authorName: '익명',
+          board: {
+            slug: 'search-anonymous',
+            name: 'search-anonymous board',
+          },
+        }),
       ]),
     });
-    expect(response.body.items).toHaveLength(3);
+    expect(response.body.items).toHaveLength(4);
+    expect(response.body.items).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          title: 'anonymous nickname only',
+        }),
+      ]),
+    );
   });
 });
 
@@ -132,6 +174,7 @@ async function createBoard(
   slug: string,
   readRule: AccessRule,
   isActive = true,
+  identityMode: IdentityMode = IdentityMode.NICKNAME,
 ) {
   return prisma.board.create({
     data: {
@@ -140,7 +183,7 @@ async function createBoard(
       isActive,
       policy: {
         create: {
-          identityMode: IdentityMode.NICKNAME,
+          identityMode,
           readRule,
           writeRule: WriteAccessRule.VERIFIED_MEMBER,
         },

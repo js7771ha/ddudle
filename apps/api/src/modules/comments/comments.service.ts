@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { WriteAccessRule } from '@prisma/client';
+import { Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
@@ -37,7 +37,16 @@ export class CommentsService {
         postId,
         authorId: userId,
         contentMarkdown: dto.contentMarkdown,
+        imageObjectKeys: toJsonArray(dto.imageObjectKeys),
       },
     });
   }
+}
+
+function toJsonArray(values: string[] | undefined): Prisma.JsonArray | undefined {
+  if (!values || values.length === 0) {
+    return undefined;
+  }
+
+  return [...values];
 }

@@ -90,6 +90,112 @@ describe('reports', () => {
       }),
     );
   });
+
+  it('rejects spoofed report headers unless interim header mode is enabled', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: 'report-header-board',
+        name: 'Report Header Board',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const author = await createUser(prisma, UserStatus.ACTIVE, 'reported-header-author');
+    const reporter = await createUser(prisma, UserStatus.ACTIVE, 'report-header');
+    const post = await prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: author.id,
+        title: 'Reported header post',
+        contentMarkdown: 'spam content',
+      },
+    });
+
+    const response = await request(app.getHttpServer())
+      .post('/reports')
+      .set('x-user-id', reporter.id)
+      .send({
+        targetType: 'POST',
+        targetId: post.id,
+        reason: 'spam',
+      });
+
+    expect(response.status).toBe(401);
+  });
+
+  it('creates a report through the cookie-backed session flow', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: 'report-cookie-board',
+        name: 'Report Cookie Board',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const author = await createUser(prisma, UserStatus.ACTIVE, 'reported-cookie-author');
+    const suffix = Date.now().toString().slice(-6);
+    const credentials = {
+      email: `report-cookie-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `rc${suffix}`,
+    };
+    const post = await prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: author.id,
+        title: 'Reported cookie post',
+        contentMarkdown: 'spam content',
+      },
+    });
+
+    const registerResponse = await request(app.getHttpServer())
+      .post('/auth/register')
+      .send(credentials)
+      .expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie'])
+      .send({
+        token: registerResponse.body.verificationToken,
+      });
+
+    const response = await request(app.getHttpServer())
+      .post('/reports')
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
+      .send({
+        targetType: 'POST',
+        targetId: post.id,
+        reason: 'abuse',
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body).toEqual(
+      expect.objectContaining({
+        targetType: 'POST',
+        targetId: post.id,
+        reason: 'abuse',
+        status: 'OPEN',
+      }),
+    );
+  });
 });
 
 async function createUser(prisma: PrismaService, status: UserStatus, nicknamePrefix: string) {

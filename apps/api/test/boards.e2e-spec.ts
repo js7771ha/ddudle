@@ -204,4 +204,49 @@ describe('boards', () => {
       }),
     );
   });
+
+  it('masks author names on public anonymous boards', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: 'anon-board',
+        name: 'Anonymous Board',
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const author = await prisma.user.create({
+      data: {
+        email: 'anon-board-author@example.com',
+        nickname: 'secret-nickname',
+        passwordHash: 'salt:hash',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    await prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: author.id,
+        title: 'Anonymous post',
+        contentMarkdown: 'content',
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get('/boards/anon-board');
+
+    expect(response.status).toBe(200);
+    expect(response.body.posts[0]).toEqual(
+      expect.objectContaining({
+        title: 'Anonymous post',
+        authorName: '익명',
+      }),
+    );
+  });
 });

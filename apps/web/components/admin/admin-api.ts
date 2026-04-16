@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { getServerApiBaseUrl } from '../../lib/runtime-config';
 
 export async function fetchAdminJson<T>(path: string): Promise<T> {
   const cookieHeader = await readCookieHeader();
@@ -27,5 +28,5 @@ async function readCookieHeader() {
 }
 
 function getApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+  return getServerApiBaseUrl();
 }

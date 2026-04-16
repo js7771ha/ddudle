@@ -1,3 +1,5 @@
+import { getServerApiBaseUrl } from './runtime-config';
+
 export type IdentityMode = 'NICKNAME' | 'PUBLIC_ANONYMOUS' | 'REAL_NAME';
 export type WriteRule = 'VERIFIED_MEMBER';
 
@@ -45,6 +47,7 @@ export type PublicComment = {
   authorName: string;
   contentMarkdown: string;
   createdAt: string;
+  imageObjectKeys: string[];
 };
 
 export type PublicPostPageResponse = {
@@ -54,6 +57,7 @@ export type PublicPostPageResponse = {
     contentMarkdown: string;
     createdAt: string;
     authorName: string;
+    imageObjectKeys: string[];
     board: {
       slug: string;
       name: string;
@@ -96,5 +100,5 @@ export function getPublicPostPage(postId: string) {
 }
 
 function getApiBaseUrl() {
-  return (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+  return getServerApiBaseUrl();
 }

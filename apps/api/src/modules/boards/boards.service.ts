@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializePublicAuthorName } from './public-serialization';
 
 const publicBoardWithPolicy = {
   policy: true,
@@ -92,7 +93,10 @@ export class BoardsService {
       posts: board.posts.map((post) => ({
         id: post.id,
         title: post.title,
-        authorName: post.author.nickname,
+        authorName: serializePublicAuthorName(
+          board.policy?.identityMode,
+          post.author.nickname,
+        ),
         createdAt: post.createdAt.toISOString(),
         commentCount: post._count.comments,
       })),
