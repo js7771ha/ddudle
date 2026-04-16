@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common';
-import { AccessRule, WriteAccessRule } from '@prisma/client';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+
+const publicBoardWithPolicy = {
+  policy: true,
+} satisfies Prisma.BoardInclude;
 
 @Injectable()
 export class BoardsService {
@@ -8,20 +12,11 @@ export class BoardsService {
 
   async findPublicBoards() {
     const boards = await this.prisma.board.findMany({
-      where: {
-        isActive: true,
-        policy: {
-          is: {
-            readRule: AccessRule.PUBLIC,
-          },
-        },
-      },
+      where: publicBoardWhereInput(),
       orderBy: {
         sortOrder: 'asc',
       },
-      include: {
-        policy: true,
-      },
+      include: publicBoardWithPolicy,
     });
 
     return {
@@ -35,4 +30,31 @@ export class BoardsService {
       })),
     };
   }
+
+  async findPublicBoardBySlug(slug: string) {
+    const board = await this.prisma.board.findFirst({
+      where: {
+        ...publicBoardWhereInput(),
+        slug,
+      },
+      include: publicBoardWithPolicy,
+    });
+
+    if (!board) {
+      throw new NotFoundException(`board not found: ${slug}`);
+    }
+
+    return board;
+  }
+}
+
+function publicBoardWhereInput(): Prisma.BoardWhereInput {
+  return {
+    isActive: true,
+    policy: {
+      is: {
+        readRule: AccessRule.PUBLIC,
+      },
+    },
+  };
 }

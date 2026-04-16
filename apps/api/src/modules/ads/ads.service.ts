@@ -1,19 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Injectable } from '@nestjs/common';
+import { BoardsService } from '../boards/boards.service';
 
 @Injectable()
 export class AdsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly boardsService: BoardsService) {}
 
   async getBoardAdPolicy(boardSlug: string) {
-    const board = await this.prisma.board.findUnique({
-      where: { slug: boardSlug },
-      include: { policy: true },
-    });
-
-    if (!board) {
-      throw new NotFoundException(`board not found: ${boardSlug}`);
-    }
+    const board = await this.boardsService.findPublicBoardBySlug(boardSlug);
 
     return {
       boardSlug,

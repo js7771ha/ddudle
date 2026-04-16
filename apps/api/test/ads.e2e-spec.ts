@@ -64,4 +64,51 @@ describe('board ad policy', () => {
       showBottomAd: true,
     });
   });
+
+  it('does not leak ad policy for non-public boards', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'members-only',
+        name: 'Members Only',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'VERIFIED_MEMBER',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: true,
+            showListMiddleAd: true,
+            showBottomAd: true,
+          },
+        },
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get('/boards/members-only/ad-policy');
+
+    expect(response.status).toBe(404);
+  });
+
+  it('does not leak ad policy for inactive boards', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'archived',
+        name: 'Archived',
+        isActive: false,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: true,
+            showListMiddleAd: true,
+            showBottomAd: true,
+          },
+        },
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get('/boards/archived/ad-policy');
+
+    expect(response.status).toBe(404);
+  });
 });
