@@ -189,6 +189,29 @@ describe('admin authorization', () => {
       emailVerifiedAt: expect.any(Date),
     });
   });
+
+  it('preserves the target member permissions in the status update response', async () => {
+    const operator = await createUser(prisma, 'member-preserver');
+    const target = await createUser(prisma, 'member-with-role');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'member.manage');
+    await assignPermission(prisma, target.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .patch(`/admin/members/${target.id}/status`)
+      .set('Cookie', cookie)
+      .send({ status: UserStatus.SUSPENDED });
+
+    expect(response.status).toBe(200);
+    expect(response.body.member).toEqual(
+      expect.objectContaining({
+        id: target.id,
+        status: 'SUSPENDED',
+        permissions: ['board.manage'],
+      }),
+    );
+  });
 });
 
 async function createUser(prisma: PrismaService, nicknamePrefix: string) {

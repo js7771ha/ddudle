@@ -41,12 +41,18 @@ export class MembersAdminService {
 
   async updateStatus(userId: string, status: UserStatus) {
     try {
-      const user = await this.usersService.updateStatus(userId, status);
+      await this.usersService.updateStatus(userId, status);
 
-      return serializeMember({
-        ...user,
-        roles: [],
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        include: adminMemberInclude,
       });
+
+      if (!user) {
+        throw new NotFoundException(`user not found: ${userId}`);
+      }
+
+      return serializeMember(user);
     } catch (error) {
       if (isPrismaRecordMissing(error)) {
         throw new NotFoundException(`user not found: ${userId}`);
