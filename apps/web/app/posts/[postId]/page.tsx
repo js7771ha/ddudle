@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { CommentForm } from '../../../components/comment/comment-form';
 import { CommentThread } from '../../../components/comment-thread';
 import { AuthGateMessage } from '../../../components/forms/auth-gate-message';
+import { ReportForm } from '../../../components/forms/report-form';
 import { ApiRequestError, getPublicPostPage } from '../../../lib/api';
 import { getSessionUser } from '../../../lib/auth';
 
@@ -34,8 +35,9 @@ export default async function PostPage({ params }: PostPageProps) {
           </header>
           <pre>{data.post.contentMarkdown}</pre>
           <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
+          {user?.status === 'active' ? <ReportForm targetId={postId} targetType="POST" /> : null}
         </article>
-        <CommentThread comments={data.comments} />
+        <CommentThread canReport={user?.status === 'active'} comments={data.comments} />
         <section aria-labelledby="comment-form-heading">
           <h2 id="comment-form-heading">댓글 작성</h2>
           {!user ? (

@@ -1,7 +1,12 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
@@ -21,6 +26,13 @@ export class UploadsService {
     const extension = this.assertImage(dto.filename, dto.mimeType, dto.size);
     const baseUrl = this.getUploadBaseUrl();
     const objectKey = `attachments/${randomUUID()}${extension || ''}`;
+    const grant = {
+      ownerId: _userId,
+      contentType: dto.mimeType,
+      maxBytes: dto.size,
+      expiresAt: new Date(Date.now() + 900 * 1000).toISOString(),
+    } satisfies StoredUploadGrant;
+    await this.writeUploadGrant(objectKey, grant);
 
     return {
       objectKey,
@@ -41,7 +53,36 @@ export class UploadsService {
   ) {
     this.assertObjectKey(objectKey);
     const filePath = this.getStoragePath(objectKey);
+    const grant = await this.readUploadGrant(objectKey);
+
+    if (!grant) {
+      throw new NotFoundException('upload grant not found');
+    }
+
+    if (grant.ownerId !== ownerId) {
+      throw new NotFoundException('upload grant not found');
+    }
+
+    if (new Date(grant.expiresAt).getTime() <= Date.now()) {
+      throw new NotFoundException('upload grant expired');
+    }
+
     const normalizedContentType = this.normalizeStoredContentType(objectKey, contentType);
+    if (grant.contentType !== normalizedContentType) {
+      throw new BadRequestException('upload content type does not match grant');
+    }
+
+    try {
+      await access(filePath);
+      throw new ConflictException('uploaded object already exists');
+    } catch (error) {
+      if (!(error instanceof ConflictException)) {
+        // File does not exist yet, continue.
+      } else {
+        throw error;
+      }
+    }
+
     const chunks: Buffer[] = [];
 
     for await (const chunk of body) {
@@ -53,6 +94,10 @@ export class UploadsService {
       throw new BadRequestException('upload body is empty');
     }
 
+    if (buffer.length > grant.maxBytes) {
+      throw new BadRequestException('upload body exceeds granted size');
+    }
+
     await mkdir(dirname(filePath), { recursive: true });
     await writeFile(filePath, buffer);
     await writeFile(
@@ -62,6 +107,7 @@ export class UploadsService {
         ownerId,
       } satisfies StoredUploadMetadata),
     );
+    await this.consumeUploadGrant(objectKey);
   }
 
   async readUploadedObject(objectKey: string) {
@@ -192,6 +238,10 @@ export class UploadsService {
     return `${this.getStorageRootDir().replace(/\/+$/, '')}/${objectKey}`;
   }
 
+  private getGrantPath(objectKey: string) {
+    return `${this.getStorageRootDir().replace(/\/+$/, '')}/.grants/${objectKey}.json`;
+  }
+
   private getStorageRootDir() {
     return process.env.UPLOADS_STORAGE_DIR?.trim() || '/tmp/ddudle-uploads';
   }
@@ -224,11 +274,42 @@ export class UploadsService {
       throw new NotFoundException('uploaded object not found');
     }
   }
+
+  private async writeUploadGrant(objectKey: string, grant: StoredUploadGrant) {
+    const grantPath = this.getGrantPath(objectKey);
+    await mkdir(dirname(grantPath), { recursive: true });
+    await writeFile(grantPath, JSON.stringify(grant));
+  }
+
+  private async readUploadGrant(objectKey: string) {
+    try {
+      const raw = await readFile(this.getGrantPath(objectKey), 'utf8');
+      return JSON.parse(raw) as StoredUploadGrant;
+    } catch {
+      return null;
+    }
+  }
+
+  private async consumeUploadGrant(objectKey: string) {
+    const grantPath = this.getGrantPath(objectKey);
+    try {
+      await rename(grantPath, `${grantPath}.used`);
+    } catch {
+      // Best-effort cleanup; subsequent overwrites are still blocked by file existence.
+    }
+  }
 }
 
 type StoredUploadMetadata = {
   contentType?: string;
   ownerId?: string;
+};
+
+type StoredUploadGrant = {
+  ownerId: string;
+  contentType: string;
+  maxBytes: number;
+  expiresAt: string;
 };
 
 const extensionToMimeType = new Map<string, string>([

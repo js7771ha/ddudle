@@ -28,6 +28,8 @@ services:
       - mysql
       - redis
       - minio
+    volumes:
+      - uploads-data:/tmp/ddudle-uploads
     expose:
       - "3001"
 
@@ -52,3 +54,4 @@ services:
 volumes:
   mysql-data:
   minio-data:
+  uploads-data:
