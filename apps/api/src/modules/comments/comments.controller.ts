@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Param, Post } from '@nestjs/common';
+import { Body, Controller, Headers, Param, Post, Req } from '@nestjs/common';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CommentsService } from './comments.service';
@@ -14,12 +14,19 @@ export class CommentsController {
   create(
     @Param('postId') postId: string,
     @Headers('x-user-id') userId: string | undefined,
+    @Req() request: RequestLike,
     @Body() dto: CreateCommentDto,
   ) {
     return this.commentsService.create(
       postId,
-      this.accessPolicyService.resolveActorId(userId),
+      this.accessPolicyService.resolveActorId(userId, request),
       dto,
     );
   }
 }
+
+type RequestLike = {
+  headers?: {
+    cookie?: string;
+  };
+};

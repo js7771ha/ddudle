@@ -149,6 +149,58 @@ describe('posts and comments', () => {
     );
   });
 
+  it('allows verified members to write through the cookie-backed session flow', async () => {
+    await createBoard(prisma, 'cookie-writer');
+    const suffix = Date.now();
+    const credentials = {
+      email: `cookie-writer-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `cw${suffix}`,
+    };
+
+    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie']);
+
+    const postResponse = await request(app.getHttpServer())
+      .post('/boards/cookie-writer/posts')
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
+      .send({
+        title: 'Cookie session post',
+        contentMarkdown: '# signed session',
+      });
+
+    expect(postResponse.status).toBe(201);
+    expect(postResponse.body).toEqual(
+      expect.objectContaining({
+        title: 'Cookie session post',
+        contentMarkdown: '# signed session',
+      }),
+    );
+
+    const commentResponse = await request(app.getHttpServer())
+      .post(`/posts/${postResponse.body.id}/comments`)
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
+      .send({
+        contentMarkdown: 'cookie comment',
+      });
+
+    expect(commentResponse.status).toBe(201);
+    expect(commentResponse.body).toEqual(
+      expect.objectContaining({
+        postId: postResponse.body.id,
+        contentMarkdown: 'cookie comment',
+      }),
+    );
+  });
+
   it('returns a capped public post page with board metadata and earliest comments first', async () => {
     const board = await createBoard(prisma, 'public-post-detail');
     const author = await createUser(prisma, UserStatus.ACTIVE, 'public-post-author');

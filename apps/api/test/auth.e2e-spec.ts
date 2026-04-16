@@ -114,4 +114,73 @@ describe('auth registration', () => {
     expect(duplicateEmailResponse.status).toBe(409);
     expect(duplicateNicknameResponse.status).toBe(409);
   });
+
+  it('creates a cookie-backed session and resolves auth/me after login', async () => {
+    const suffix = Date.now();
+    const credentials = {
+      email: `login-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `login${suffix}`,
+    };
+
+    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    expect(loginResponse.status).toBe(201);
+    expect(loginResponse.headers['set-cookie']).toEqual(
+      expect.arrayContaining([expect.stringContaining('ddudle_session=')]),
+    );
+
+    const meResponse = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', loginResponse.headers['set-cookie']);
+
+    expect(meResponse.status).toBe(200);
+    expect(meResponse.body).toEqual(
+      expect.objectContaining({
+        nickname: credentials.nickname,
+        status: 'pending_verification',
+        permissions: [],
+      }),
+    );
+  });
+
+  it('upgrades the logged-in member to active via verify-email', async () => {
+    const suffix = Date.now();
+    const credentials = {
+      email: `verify-${suffix}@example.com`,
+      password: 'Password123!',
+      nickname: `verify${suffix}`,
+    };
+
+    await request(app.getHttpServer()).post('/auth/register').send(credentials).expect(201);
+
+    const loginResponse = await request(app.getHttpServer()).post('/auth/login').send({
+      email: credentials.email,
+      password: credentials.password,
+    });
+
+    const verifyResponse = await request(app.getHttpServer())
+      .post('/auth/verify-email')
+      .set('Cookie', loginResponse.headers['set-cookie']);
+
+    expect(verifyResponse.status).toBe(201);
+    expect(verifyResponse.body).toEqual(
+      expect.objectContaining({
+        nickname: credentials.nickname,
+        status: 'active',
+      }),
+    );
+
+    const meResponse = await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie']);
+
+    expect(meResponse.status).toBe(200);
+    expect(meResponse.body.status).toBe('active');
+  });
 });

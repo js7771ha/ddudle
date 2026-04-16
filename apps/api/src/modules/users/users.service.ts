@@ -34,4 +34,11 @@ export class UsersService {
       where: { id },
     });
   }
+
+  updateStatus(id: string, status: UserStatus) {
+    return this.prisma.user.update({
+      where: { id },
+      data: { status },
+    });
+  }
 }

@@ -23,4 +23,29 @@ export class PermissionsService {
 
     return Boolean(assignment);
   }
+
+  async listPermissionCodes(userId: string) {
+    const assignments = await this.prisma.userRole.findMany({
+      where: { userId },
+      select: {
+        role: {
+          select: {
+            permissions: {
+              select: {
+                permission: {
+                  select: {
+                    code: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return [...new Set(assignments.flatMap((assignment) => assignment.role.permissions.map(
+      ({ permission }) => permission.code,
+    )))];
+  }
 }
