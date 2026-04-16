@@ -1,10 +1,14 @@
-import { Body, Controller, Headers, Param, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Headers, Param, Post } from '@nestjs/common';
+import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreatePostDto } from './dto/create-post.dto';
 import { PostsService } from './posts.service';
 
 @Controller('boards')
 export class PostsController {
-  constructor(private readonly postsService: PostsService) {}
+  constructor(
+    private readonly postsService: PostsService,
+    private readonly accessPolicyService: AccessPolicyService,
+  ) {}
 
   @Post(':slug/posts')
   create(
@@ -12,10 +16,10 @@ export class PostsController {
     @Headers('x-user-id') userId: string | undefined,
     @Body() dto: CreatePostDto,
   ) {
-    if (!userId?.trim()) {
-      throw new UnauthorizedException('authentication required');
-    }
-
-    return this.postsService.create(boardSlug, userId.trim(), dto);
+    return this.postsService.create(
+      boardSlug,
+      this.accessPolicyService.resolveActorId(userId),
+      dto,
+    );
   }
 }

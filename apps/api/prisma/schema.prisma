@@ -83,7 +83,7 @@ model BoardPolicy {
   boardId          String       @unique
   identityMode     IdentityMode
   readRule         AccessRule   @default(PUBLIC)
-  writeRule        AccessRule   @default(VERIFIED_MEMBER)
+  writeRule        WriteAccessRule @default(VERIFIED_MEMBER)
   showTopAd        Boolean      @default(false)
   showListMiddleAd Boolean      @default(false)
   showBottomAd     Boolean      @default(false)
@@ -126,5 +126,9 @@ enum IdentityMode {
 
 enum AccessRule {
   PUBLIC
+  VERIFIED_MEMBER
+}
+
+enum WriteAccessRule {
   VERIFIED_MEMBER
 }

@@ -1,10 +1,14 @@
-import { Body, Controller, Headers, Param, Post, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Headers, Param, Post } from '@nestjs/common';
+import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { CommentsService } from './comments.service';
 
 @Controller('posts')
 export class CommentsController {
-  constructor(private readonly commentsService: CommentsService) {}
+  constructor(
+    private readonly commentsService: CommentsService,
+    private readonly accessPolicyService: AccessPolicyService,
+  ) {}
 
   @Post(':postId/comments')
   create(
@@ -12,10 +16,10 @@ export class CommentsController {
     @Headers('x-user-id') userId: string | undefined,
     @Body() dto: CreateCommentDto,
   ) {
-    if (!userId?.trim()) {
-      throw new UnauthorizedException('authentication required');
-    }
-
-    return this.commentsService.create(postId, userId.trim(), dto);
+    return this.commentsService.create(
+      postId,
+      this.accessPolicyService.resolveActorId(userId),
+      dto,
+    );
   }
 }

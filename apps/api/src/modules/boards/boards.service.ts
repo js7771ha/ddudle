@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AccessRule } from '@prisma/client';
+import { AccessRule, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -30,7 +30,7 @@ export class BoardsService {
         name: board.name,
         sortOrder: board.sortOrder,
         readRule: board.policy?.readRule ?? AccessRule.PUBLIC,
-        writeRule: board.policy?.writeRule ?? AccessRule.VERIFIED_MEMBER,
+        writeRule: board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
         identityMode: board.policy?.identityMode ?? 'NICKNAME',
       })),
     };

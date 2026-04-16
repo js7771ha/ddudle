@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AccessRule } from '@prisma/client';
+import { WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -22,7 +22,7 @@ export class PostsService {
     }
 
     await this.accessPolicyService.assertCanWrite(
-      board.policy?.writeRule ?? AccessRule.VERIFIED_MEMBER,
+      board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
       userId,
     );
 
