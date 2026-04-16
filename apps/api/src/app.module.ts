@@ -10,6 +10,7 @@ import { CommentsModule } from './modules/comments/comments.module';
 import { ModerationModule } from './modules/moderation/moderation.module';
 import { PostsModule } from './modules/posts/posts.module';
 import { ReportsModule } from './modules/reports/reports.module';
+import { SearchModule } from './modules/search/search.module';
 import { UploadsModule } from './modules/uploads/uploads.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -26,6 +27,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ReportsModule,
     ModerationModule,
     AdsModule,
+    SearchModule,
     UploadsModule,
   ],
   controllers: [AppController],
