@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { readImageObjectKeys, serializePublicAuthorName } from '../boards/public-serialization';
 import { CreatePostDto } from './dto/create-post.dto';
+import { UploadsService } from '../uploads/uploads.service';
 
 const PUBLIC_POST_COMMENT_LIMIT = 50;
 
@@ -12,6 +13,7 @@ export class PostsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accessPolicyService: AccessPolicyService,
+    private readonly uploadsService: UploadsService,
   ) {}
 
   async create(boardSlug: string, userId: string, dto: CreatePostDto) {
@@ -28,6 +30,7 @@ export class PostsService {
       board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
       userId,
     );
+    await this.uploadsService.assertOwnedAttachments(userId, dto.imageObjectKeys);
 
     return this.prisma.post.create({
       data: {

@@ -52,14 +52,14 @@ export class UploadsController {
     return { ok: true };
   }
 
-  @Get('attachments/:filename')
+  @Get('*objectKey')
   async getObject(
-    @Param('filename') filename: string,
+    @Param('objectKey') objectKeyParam: string | string[],
     @Headers('x-user-id') userId: string | undefined,
     @Req() request: RequestLike,
     @Res({ passthrough: true }) response: ResponseLike,
   ) {
-    const objectKey = `attachments/${filename}`;
+    const objectKey = normalizeObjectKeyParam(objectKeyParam);
     const [object, actorId] = await Promise.all([
       this.uploadsService.readUploadedObject(objectKey),
       this.accessPolicyService.resolveOptionalSessionActorId(userId, request),
@@ -92,3 +92,11 @@ type ResponseLike = {
   send(body: Buffer): void;
   setHeader(name: string, value: string): void;
 };
+
+function normalizeObjectKeyParam(objectKeyParam: string | string[]) {
+  if (Array.isArray(objectKeyParam)) {
+    return objectKeyParam.join('/');
+  }
+
+  return objectKeyParam;
+}

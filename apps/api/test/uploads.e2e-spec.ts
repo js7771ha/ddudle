@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { UserStatus } from '@prisma/client';
+import { mkdir, writeFile } from 'node:fs/promises';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -16,6 +17,7 @@ describe('uploads', () => {
   jest.setTimeout(30_000);
   const interimActorHeaderEnv = 'ALLOW_INTERIM_USER_ID_HEADER';
   const uploadsBaseUrlEnv = 'UPLOADS_PUT_BASE_URL';
+  const uploadsStorageDirEnv = 'UPLOADS_STORAGE_DIR';
 
   let app: INestApplication;
   let prisma: PrismaService;
@@ -37,6 +39,7 @@ describe('uploads', () => {
   afterEach(() => {
     delete process.env[interimActorHeaderEnv];
     delete process.env[uploadsBaseUrlEnv];
+    delete process.env[uploadsStorageDirEnv];
   });
 
   afterAll(async () => {
@@ -387,6 +390,56 @@ describe('uploads', () => {
     await request(app.getHttpServer())
       .get(`/uploads/${hiddenKey}`)
       .expect(404);
+  });
+
+  it('serves legacy object keys referenced by public content', async () => {
+    const uploadUser = await createUser(prisma, UserStatus.ACTIVE, 'uploader-legacy');
+    const storageDir = `/tmp/ddudle-uploads-legacy-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const legacyKey = 'posts/legacy-proof.png';
+    const uploadBody = Buffer.from('legacy-image');
+    process.env[uploadsStorageDirEnv] = storageDir;
+
+    await mkdir(`${storageDir}/posts`, { recursive: true });
+    await Promise.all([
+      writeFile(`${storageDir}/${legacyKey}`, uploadBody),
+      writeFile(
+        `${storageDir}/${legacyKey}.metadata.json`,
+        JSON.stringify({
+          contentType: 'image/png',
+          ownerId: uploadUser.id,
+        }),
+      ),
+    ]);
+
+    const publicBoard = await prisma.board.create({
+      data: {
+        slug: `legacy-uploads-${Date.now()}`,
+        name: 'Legacy Uploads',
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    await prisma.post.create({
+      data: {
+        boardId: publicBoard.id,
+        authorId: uploadUser.id,
+        title: 'Legacy attachment post',
+        contentMarkdown: 'legacy attachment',
+        imageObjectKeys: [legacyKey],
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get(`/uploads/${legacyKey}`);
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('image/png');
+    expect(Buffer.compare(response.body as Buffer, uploadBody)).toBe(0);
   });
 });
 

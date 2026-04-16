@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUploadDto } from './dto/create-upload.dto';
@@ -123,6 +123,14 @@ export class UploadsService {
     return postRows.length > 0 || commentRows.length > 0;
   }
 
+  async assertOwnedAttachments(ownerId: string, objectKeys: string[] | undefined) {
+    if (!objectKeys || objectKeys.length === 0) {
+      return;
+    }
+
+    await Promise.all(objectKeys.map((objectKey) => this.assertOwnedAttachment(ownerId, objectKey)));
+  }
+
   private assertImage(filename: string, mimeType: string, size: number) {
     const allowedExtensions = allowedImageTypes.get(mimeType);
     if (!allowedExtensions) {
@@ -191,6 +199,29 @@ export class UploadsService {
   private assertObjectKey(objectKey: string) {
     if (!/^[A-Za-z0-9/_-]+\.(gif|jpe?g|png|webp)$/i.test(objectKey) || objectKey.includes('..')) {
       throw new BadRequestException('invalid upload object key');
+    }
+  }
+
+  private async assertOwnedAttachment(ownerId: string, objectKey: string) {
+    this.assertObjectKey(objectKey);
+    const filePath = this.getStoragePath(objectKey);
+
+    try {
+      const metadata = await Promise.all([
+        access(filePath),
+        readFile(`${filePath}.metadata.json`, 'utf8').catch(() => ''),
+      ]);
+      const storedMetadata = this.readStoredMetadata(metadata[1]);
+
+      if (storedMetadata.ownerId !== ownerId) {
+        throw new NotFoundException('uploaded object not found');
+      }
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+
+      throw new NotFoundException('uploaded object not found');
     }
   }
 }
