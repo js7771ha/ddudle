@@ -3,20 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { CreateUploadDto } from './dto/create-upload.dto';
 
-const allowedImageMimeTypes = new Set([
-  'image/gif',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
+const allowedImageTypes = new Map<string, Set<string>>([
+  ['image/gif', new Set(['.gif'])],
+  ['image/jpeg', new Set(['.jpg', '.jpeg'])],
+  ['image/png', new Set(['.png'])],
+  ['image/webp', new Set(['.webp'])],
 ]);
 
 @Injectable()
 export class UploadsService {
   async createPresignedUpload(userId: string, dto: CreateUploadDto) {
-    this.assertImage(dto.mimeType, dto.size);
+    const extension = this.assertImage(dto.filename, dto.mimeType, dto.size);
     const baseUrl = this.getConfiguredBaseUrl();
-
-    const extension = extname(dto.filename).toLowerCase();
     const objectKey = `${userId}/${randomUUID()}${extension || ''}`;
 
     return {
@@ -30,14 +28,22 @@ export class UploadsService {
     };
   }
 
-  private assertImage(mimeType: string, size: number) {
-    if (!allowedImageMimeTypes.has(mimeType)) {
+  private assertImage(filename: string, mimeType: string, size: number) {
+    const allowedExtensions = allowedImageTypes.get(mimeType);
+    if (!allowedExtensions) {
       throw new BadRequestException('unsupported image mime type');
+    }
+
+    const extension = extname(filename).toLowerCase();
+    if (!extension || !allowedExtensions.has(extension)) {
+      throw new BadRequestException('unsupported image file extension');
     }
 
     if (size > 10 * 1024 * 1024) {
       throw new BadRequestException('image upload exceeds 10MB limit');
     }
+
+    return extension;
   }
 
   private getConfiguredBaseUrl() {

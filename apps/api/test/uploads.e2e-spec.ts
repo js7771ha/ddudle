@@ -104,6 +104,24 @@ describe('uploads', () => {
     );
   });
 
+  it('rejects files whose extension does not match the allowed image types', async () => {
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-bad-extension');
+    process.env[interimActorHeaderEnv] = 'true';
+    process.env[uploadsBaseUrlEnv] = 'https://uploads.example.test/presign';
+
+    const response = await request(app.getHttpServer())
+      .post('/uploads/presign')
+      .set('x-user-id', user.id)
+      .send({
+        filename: 'payload.exe',
+        mimeType: 'image/png',
+        size: 1024,
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toContain('unsupported image file extension');
+  });
+
   it('fails fast when upload storage is not configured', async () => {
     const user = await createUser(prisma, UserStatus.ACTIVE, 'uploader-missing-config');
     process.env[interimActorHeaderEnv] = 'true';
