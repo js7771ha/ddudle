@@ -122,4 +122,86 @@ describe('boards', () => {
       ],
     });
   });
+
+  it('returns capped public board page data with newest posts first and ad policy', async () => {
+    const board = await prisma.board.create({
+      data: {
+        slug: 'free-detail',
+        name: 'Free Detail',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: true,
+            showListMiddleAd: true,
+            showBottomAd: false,
+          },
+        },
+      },
+    });
+
+    const author = await prisma.user.create({
+      data: {
+        email: 'board-detail@example.com',
+        nickname: 'board-detail-author',
+        passwordHash: 'salt:hash',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    for (let index = 0; index < 25; index += 1) {
+      const post = await prisma.post.create({
+        data: {
+          boardId: board.id,
+          authorId: author.id,
+          title: `Post ${index}`,
+          contentMarkdown: `Content ${index}`,
+          createdAt: new Date(Date.UTC(2026, 3, 16, 0, index, 0)),
+        },
+      });
+
+      await prisma.comment.create({
+        data: {
+          postId: post.id,
+          authorId: author.id,
+          contentMarkdown: `Comment ${index}`,
+          createdAt: new Date(Date.UTC(2026, 3, 16, 1, index, 0)),
+        },
+      });
+    }
+
+    const response = await request(app.getHttpServer()).get('/boards/free-detail');
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      board: {
+        slug: 'free-detail',
+        name: 'Free Detail',
+        identityMode: 'NICKNAME',
+        writeRule: 'VERIFIED_MEMBER',
+      },
+      posts: expect.any(Array),
+      adPolicy: {
+        boardSlug: 'free-detail',
+        showTopAd: true,
+        showListMiddleAd: true,
+        showBottomAd: false,
+      },
+    });
+    expect(response.body.posts).toHaveLength(20);
+    expect(response.body.posts[0]).toEqual(
+      expect.objectContaining({
+        title: 'Post 24',
+        authorName: 'board-detail-author',
+        commentCount: 1,
+      }),
+    );
+    expect(response.body.posts.at(-1)).toEqual(
+      expect.objectContaining({
+        title: 'Post 5',
+      }),
+    );
+  });
 });

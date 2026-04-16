@@ -2,9 +2,10 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from '../app/layout';
-import { HomePageContent } from '../app/page';
+import HomePage, { HomePageContent } from '../app/page';
 import BoardPage from '../app/boards/[slug]/page';
 import PostPage from '../app/posts/[postId]/page';
+import { SiteHeader } from '../components/site-header';
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -44,6 +45,9 @@ describe('public SSR pages', () => {
     expect(html).toContain('/boards/free');
     expect(html).toContain('자유 게시판');
     expect(html).toContain('검증 회원 작성');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards', {
+      next: { revalidate: 30 },
+    });
   });
 
   it('renders the board page with public posts and enabled ad slots', async () => {
@@ -84,6 +88,9 @@ describe('public SSR pages', () => {
     expect(html).toContain('/posts/post-1');
     expect(html).toContain('AdSense Slot: board-top-free');
     expect(html).toContain('댓글 2');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
+      next: { revalidate: 30 },
+    });
   });
 
   it('renders the post page with its comment thread', async () => {
@@ -123,12 +130,62 @@ describe('public SSR pages', () => {
     expect(html).toContain('안녕하세요');
     expect(html).toContain('반가워요');
     expect(html).toContain('댓글러');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/post-1', {
+      next: { revalidate: 30 },
+    });
+  });
+
+  it('renders the home route as a suspense shell for SSR data loading', () => {
+    const html = renderToStaticMarkup(createElement(HomePage));
+
+    expect(html).toContain('떠들');
+    expect(html).not.toContain('/login');
+    expect(html).not.toContain('/register');
+  });
+
+  it('does not expose login or register links before those routes exist', () => {
+    const html = renderToStaticMarkup(createElement(SiteHeader, { canAccessAdmin: false }));
+
+    expect(html).toContain('홈');
+    expect(html).not.toContain('/login');
+    expect(html).not.toContain('/register');
+  });
+
+  it('turns a 404 board fetch into route-level notFound behavior', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'missing' }, { ok: false, status: 404 }));
+
+    await expect(
+      BoardPage({
+        params: Promise.resolve({ slug: 'missing' }),
+      }),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),
+    });
+  });
+
+  it('turns a 404 post fetch into route-level notFound behavior', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'missing' }, { ok: false, status: 404 }));
+
+    await expect(
+      PostPage({
+        params: Promise.resolve({ postId: 'missing' }),
+      }),
+    ).rejects.toMatchObject({
+      digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),
+    });
   });
 });
 
-function jsonResponse(data: unknown): Response {
+function jsonResponse(
+  data: unknown,
+  options?: {
+    ok?: boolean;
+    status?: number;
+  },
+): Response {
   return {
-    ok: true,
+    ok: options?.ok ?? true,
+    status: options?.status ?? 200,
     json: async () => data,
   } as Response;
 }

@@ -6,6 +6,8 @@ const publicBoardWithPolicy = {
   policy: true,
 } satisfies Prisma.BoardInclude;
 
+const PUBLIC_BOARD_PAGE_POST_LIMIT = 20;
+
 @Injectable()
 export class BoardsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -56,6 +58,7 @@ export class BoardsService {
       include: {
         policy: true,
         posts: {
+          take: PUBLIC_BOARD_PAGE_POST_LIMIT,
           orderBy: {
             createdAt: 'desc',
           },

@@ -4,6 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreatePostDto } from './dto/create-post.dto';
 
+const PUBLIC_POST_COMMENT_LIMIT = 50;
+
 @Injectable()
 export class PostsService {
   constructor(
@@ -62,6 +64,7 @@ export class PostsService {
           },
         },
         comments: {
+          take: PUBLIC_POST_COMMENT_LIMIT,
           orderBy: {
             createdAt: 'asc',
           },

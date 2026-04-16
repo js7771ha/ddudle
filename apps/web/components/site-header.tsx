@@ -12,8 +12,6 @@ export function SiteHeader({ canAccessAdmin }: SiteHeaderProps) {
       </div>
       <nav aria-label="주요 메뉴">
         <Link href="/">홈</Link>{' '}
-        <Link href="/login">로그인</Link>{' '}
-        <Link href="/register">회원가입</Link>{' '}
         {canAccessAdmin ? <Link href="/admin">운영 콘솔</Link> : null}
       </nav>
     </header>

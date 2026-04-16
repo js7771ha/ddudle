@@ -149,6 +149,63 @@ describe('posts and comments', () => {
     );
   });
 
+  it('returns a capped public post page with board metadata and earliest comments first', async () => {
+    const board = await createBoard(prisma, 'public-post-detail');
+    const author = await createUser(prisma, UserStatus.ACTIVE, 'public-post-author');
+    const commenter = await createUser(prisma, UserStatus.ACTIVE, 'public-post-commenter');
+
+    const post = await prisma.post.create({
+      data: {
+        boardId: board.id,
+        authorId: author.id,
+        title: 'Public post',
+        contentMarkdown: '# hello world',
+        createdAt: new Date(Date.UTC(2026, 3, 16, 9, 0, 0)),
+      },
+    });
+
+    for (let index = 0; index < 60; index += 1) {
+      await prisma.comment.create({
+        data: {
+          postId: post.id,
+          authorId: commenter.id,
+          contentMarkdown: `Comment ${index}`,
+          createdAt: new Date(Date.UTC(2026, 3, 16, 10, index, 0)),
+        },
+      });
+    }
+
+    const response = await request(app.getHttpServer()).get(`/posts/${post.id}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      post: {
+        id: post.id,
+        title: 'Public post',
+        contentMarkdown: '# hello world',
+        createdAt: '2026-04-16T09:00:00.000Z',
+        authorName: author.nickname,
+        board: {
+          slug: 'public-post-detail',
+          name: 'public-post-detail board',
+        },
+      },
+      comments: expect.any(Array),
+    });
+    expect(response.body.comments).toHaveLength(50);
+    expect(response.body.comments[0]).toEqual(
+      expect.objectContaining({
+        authorName: commenter.nickname,
+        contentMarkdown: 'Comment 0',
+      }),
+    );
+    expect(response.body.comments.at(-1)).toEqual(
+      expect.objectContaining({
+        contentMarkdown: 'Comment 49',
+      }),
+    );
+  });
+
   it('rejects whitespace-only comment payloads', async () => {
     await createBoard(prisma, 'validated-comment');
     const user = await createUser(prisma, UserStatus.ACTIVE, 'validated-comment');
@@ -163,6 +220,39 @@ describe('posts and comments', () => {
       });
 
     expect(postResponse.status).toBe(201);
+
+    const commentResponse = await request(app.getHttpServer())
+      .post(`/posts/${postResponse.body.id}/comments`)
+      .set('x-user-id', user.id)
+      .send({
+        contentMarkdown: '   ',
+      });
+
+    expect(commentResponse.status).toBe(400);
+    expect(commentResponse.body.message).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('contentMarkdown'),
+        expect.stringContaining('should not be empty'),
+      ]),
+    );
+  });
+
+  it('keeps comment validation active even after public post routes are registered', async () => {
+    await createBoard(prisma, 'validated-comment-route');
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'validated-comment-route');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const postResponse = await request(app.getHttpServer())
+      .post('/boards/validated-comment-route/posts')
+      .set('x-user-id', user.id)
+      .send({
+        title: 'First post',
+        contentMarkdown: '# hello',
+      });
+
+    expect(postResponse.status).toBe(201);
+
+    await request(app.getHttpServer()).get(`/posts/${postResponse.body.id}`).expect(200);
 
     const commentResponse = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
