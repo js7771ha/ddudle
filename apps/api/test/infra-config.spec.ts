@@ -7,6 +7,12 @@ const composeDefaults = {
   DATABASE_URL: 'mysql://ddudle:ddudle@mysql:3306/ddudle',
   JWT_ACCESS_SECRET: 'change-me-access',
   JWT_REFRESH_SECRET: 'change-me-refresh',
+  MYSQL_DATABASE: 'ddudle',
+  MYSQL_USER: 'ddudle',
+  MYSQL_PASSWORD: 'ddudle',
+  MYSQL_ROOT_PASSWORD: 'root',
+  MINIO_ROOT_USER: 'ddudle',
+  MINIO_ROOT_PASSWORD: 'ddudle123',
 };
 const dockerCliEnvKeys = [
   'DOCKER_CERT_PATH',
@@ -76,15 +82,33 @@ describe('compose services', () => {
       DATABASE_URL: 'mysql://poisoned:poisoned@bad-host:3306/bad-db',
       JWT_ACCESS_SECRET: 'poisoned-access',
       JWT_REFRESH_SECRET: 'poisoned-refresh',
+      MYSQL_DATABASE: 'poisoned-db',
+      MYSQL_USER: 'poisoned-user',
+      MYSQL_PASSWORD: 'poisoned-password',
+      MYSQL_ROOT_PASSWORD: 'poisoned-root',
+      MINIO_ROOT_USER: 'poisoned-minio-user',
+      MINIO_ROOT_PASSWORD: 'poisoned-minio-password',
     });
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain(`DATABASE_URL: ${composeDefaults.DATABASE_URL}`);
     expect(result.stdout).toContain(`JWT_ACCESS_SECRET: ${composeDefaults.JWT_ACCESS_SECRET}`);
     expect(result.stdout).toContain(`JWT_REFRESH_SECRET: ${composeDefaults.JWT_REFRESH_SECRET}`);
+    expect(result.stdout).toContain(`MYSQL_DATABASE: ${composeDefaults.MYSQL_DATABASE}`);
+    expect(result.stdout).toContain(`MYSQL_USER: ${composeDefaults.MYSQL_USER}`);
+    expect(result.stdout).toContain(`MYSQL_PASSWORD: ${composeDefaults.MYSQL_PASSWORD}`);
+    expect(result.stdout).toContain(`MYSQL_ROOT_PASSWORD: ${composeDefaults.MYSQL_ROOT_PASSWORD}`);
+    expect(result.stdout).toContain(`MINIO_ROOT_USER: ${composeDefaults.MINIO_ROOT_USER}`);
+    expect(result.stdout).toContain(`MINIO_ROOT_PASSWORD: ${composeDefaults.MINIO_ROOT_PASSWORD}`);
     expect(result.stdout).not.toContain('mysql://poisoned:poisoned@bad-host:3306/bad-db');
     expect(result.stdout).not.toContain('poisoned-access');
     expect(result.stdout).not.toContain('poisoned-refresh');
+    expect(result.stdout).not.toContain('poisoned-db');
+    expect(result.stdout).not.toContain('poisoned-user');
+    expect(result.stdout).not.toContain('poisoned-password');
+    expect(result.stdout).not.toContain('poisoned-root');
+    expect(result.stdout).not.toContain('poisoned-minio-user');
+    expect(result.stdout).not.toContain('poisoned-minio-password');
   });
 
   it(
