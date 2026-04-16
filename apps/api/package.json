@@ -5,7 +5,7 @@
     "start:dev": "nest start --watch",
     "build": "nest build -p tsconfig.build.json",
     "lint": "eslint .",
-    "test": "pnpm exec jest",
+    "test": "node ./scripts/run-jest.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
