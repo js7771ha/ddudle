@@ -16,4 +16,4 @@ COPY apps/web/tsconfig.json apps/web/tsconfig.json
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "pnpm --filter @ddudle/web dev -- --hostname 0.0.0.0"]
+CMD ["pnpm", "--filter", "@ddudle/web", "dev", "--hostname", "0.0.0.0"]
