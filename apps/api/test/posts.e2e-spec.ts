@@ -208,7 +208,7 @@ describe('posts and comments', () => {
   });
 
   it('persists image object keys and masks public anonymous authors on post detail responses', async () => {
-    const board = await prisma.board.create({
+    await prisma.board.create({
       data: {
         slug: 'anonymous-images',
         name: 'anonymous-images board',
