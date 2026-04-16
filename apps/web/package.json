@@ -5,10 +5,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "serve:e2e": "next build && next start --hostname 127.0.0.1 --port 3000",
     "lint": "eslint .",
     "test": "vitest run --exclude tests/e2e/**/*.spec.ts",
     "test:e2e": "playwright test --config=tests/e2e/playwright.config.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests/e2e/tsconfig.json"
   },
   "dependencies": {
     "next": "16.2.4",

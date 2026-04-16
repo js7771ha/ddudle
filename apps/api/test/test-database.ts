@@ -19,9 +19,10 @@ export function createTestDatabaseUrl(name: string): MySqlTestDatabase {
     [
       'run',
       '-d',
-      '--rm',
       '--name',
       containerName,
+      '--tmpfs',
+      '/var/lib/mysql:rw,size=512m',
       '-e',
       `MYSQL_DATABASE=${databaseName}`,
       '-e',
@@ -103,6 +104,24 @@ function waitForMySql(containerName: string) {
 
   while (Date.now() < deadline) {
     attempt += 1;
+    const status = readContainerStatus(containerName);
+
+    if (status === 'exited' || status === 'dead') {
+      const logsResult = spawnSync('docker', ['logs', containerName], {
+        encoding: 'utf8',
+      });
+
+      throw new Error(
+        `mysql container exited before becoming ready: ${containerName}\n` +
+          `${logsResult.stdout}${logsResult.stderr}`.trim(),
+      );
+    }
+
+    if (status !== 'running') {
+      sleep(Math.min(1_000, attempt * 100));
+      continue;
+    }
+
     const pingResult = spawnSync(
       'docker',
       ['exec', containerName, 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uroot', '-proot'],
@@ -122,6 +141,22 @@ function waitForMySql(containerName: string) {
   throw new Error(
     `mysql container did not become ready: ${containerName}\nlast output:\n${lastOutput || '(no output)'}`,
   );
+}
+
+function readContainerStatus(containerName: string) {
+  const inspectResult = spawnSync(
+    'docker',
+    ['inspect', '--format', '{{.State.Status}}', containerName],
+    {
+      encoding: 'utf8',
+    },
+  );
+
+  if (inspectResult.status !== 0) {
+    return '';
+  }
+
+  return inspectResult.stdout.trim();
 }
 
 function sleep(ms: number) {

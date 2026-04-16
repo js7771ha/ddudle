@@ -112,7 +112,7 @@ describe('compose services', () => {
   });
 
   it(
-    'builds the web image and emits a real ready signal from the running container',
+    'builds the production web image and emits a real ready signal from the running container',
     async () => {
       const imageTag = `ddudle-web-infra-test:${Date.now()}`;
       const containerName = `ddudle-web-infra-test-${process.pid}-${Date.now()}`;
@@ -131,7 +131,7 @@ describe('compose services', () => {
         expect(hostPort).toBeTruthy();
 
         const { html, logs } = await waitForWebReady(containerName, hostPort!);
-        expect(logs).toContain('next dev --hostname 0.0.0.0');
+        expect(logs).toContain('next start --hostname 0.0.0.0 --port 3000');
         expect(logs).toContain('Ready in');
         expect(html).toContain('ddudle community platform');
       } finally {

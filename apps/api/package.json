@@ -7,7 +7,7 @@
     "lint": "eslint . --ignore-pattern scripts/run-jest.cjs",
     "prisma:generate": "prisma generate",
     "db:seed": "prisma db seed",
-    "test": "node ./scripts/run-jest.cjs",
+    "test": "node ./scripts/run-jest.cjs --runInBand",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

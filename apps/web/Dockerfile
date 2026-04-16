@@ -16,6 +16,8 @@ COPY apps/web/next-env.d.ts apps/web/next-env.d.ts
 COPY apps/web/next.config.mjs apps/web/next.config.mjs
 COPY apps/web/tsconfig.json apps/web/tsconfig.json
 
+RUN pnpm --filter @ddudle/web build
+
 EXPOSE 3000
 
-CMD ["pnpm", "--filter", "@ddudle/web", "dev", "--hostname", "0.0.0.0"]
+CMD ["pnpm", "--filter", "@ddudle/web", "start", "--hostname", "0.0.0.0", "--port", "3000"]

@@ -42,17 +42,19 @@ async function routeRequest(request, response) {
 
   if (method === 'GET' && url.pathname === '/boards') {
     respondJson(response, {
-      items: state.boardOrder.map((slug) => {
-        const board = state.boards[slug];
-        return {
-          slug: board.slug,
-          name: board.name,
-          sortOrder: board.sortOrder,
-          readRule: 'PUBLIC',
-          writeRule: 'VERIFIED_MEMBER',
-          identityMode: 'NICKNAME',
-        };
-      }),
+      items: state.boardOrder
+        .map((slug) => state.boards[slug])
+        .filter(isPublicBoard)
+        .map((board) => {
+          return {
+            slug: board.slug,
+            name: board.name,
+            sortOrder: board.sortOrder,
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            identityMode: 'NICKNAME',
+          };
+        }),
     });
     return;
   }
@@ -60,7 +62,7 @@ async function routeRequest(request, response) {
   if (method === 'GET' && url.pathname.startsWith('/boards/')) {
     const slug = url.pathname.split('/')[2];
     const board = slug ? state.boards[slug] : undefined;
-    if (!board) {
+    if (!board || !isPublicBoard(board)) {
       respondJson(response, { message: 'board not found' }, 404);
       return;
     }
@@ -86,7 +88,8 @@ async function routeRequest(request, response) {
   if (method === 'GET' && url.pathname.startsWith('/posts/')) {
     const postId = url.pathname.split('/')[2];
     const post = postId ? state.posts[postId] : undefined;
-    if (!post) {
+    const board = post ? state.boards[post.boardSlug] : undefined;
+    if (!post || !board || !isPublicBoard(board)) {
       respondJson(response, { message: 'post not found' }, 404);
       return;
     }
@@ -103,7 +106,10 @@ async function routeRequest(request, response) {
     const items = !query
       ? []
       : Object.values(state.posts)
-          .filter((post) => matchesSearch(post, query))
+          .filter((post) => {
+            const board = state.boards[post.boardSlug];
+            return Boolean(board) && isPublicBoard(board) && matchesSearch(post, query);
+          })
           .map((post) => toSearchResult(post));
 
     respondJson(response, { items });
@@ -249,7 +255,25 @@ function createInitialState() {
       slug: 'free',
       name: '자유 게시판',
       sortOrder: 1,
+      isActive: true,
+      readRule: 'PUBLIC',
       postIds: ['post-1'],
+    },
+    staff: {
+      slug: 'staff',
+      name: '운영 전용',
+      sortOrder: 2,
+      isActive: true,
+      readRule: 'VERIFIED_MEMBER',
+      postIds: ['post-hidden-private'],
+    },
+    archive: {
+      slug: 'archive',
+      name: '보관 게시판',
+      sortOrder: 3,
+      isActive: false,
+      readRule: 'PUBLIC',
+      postIds: ['post-hidden-inactive'],
     },
   };
 
@@ -262,6 +286,24 @@ function createInitialState() {
       authorName: 'hello-admin',
       createdAt: '2026-04-16T09:00:00.000Z',
       commentIds: ['comment-1'],
+    },
+    'post-hidden-private': {
+      id: 'post-hidden-private',
+      boardSlug: 'staff',
+      title: 'hello private board match',
+      contentMarkdown: '# should stay hidden from search',
+      authorName: 'hello-private',
+      createdAt: '2026-04-16T09:10:00.000Z',
+      commentIds: [],
+    },
+    'post-hidden-inactive': {
+      id: 'post-hidden-inactive',
+      boardSlug: 'archive',
+      title: 'hello inactive board match',
+      contentMarkdown: '# should also stay hidden from search',
+      authorName: 'hello-archive',
+      createdAt: '2026-04-16T09:20:00.000Z',
+      commentIds: [],
     },
   };
 
@@ -288,13 +330,17 @@ function createInitialState() {
   };
 
   return {
-    boardOrder: ['free'],
+    boardOrder: ['free', 'staff', 'archive'],
     boards,
     posts,
     comments,
     users,
     sessions: {},
   };
+}
+
+function isPublicBoard(board) {
+  return board.isActive && board.readRule === 'PUBLIC';
 }
 
 function matchesSearch(post, query) {
