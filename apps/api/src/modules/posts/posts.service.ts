@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { WriteAccessRule } from '@prisma/client';
+import { AccessRule, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -34,5 +34,67 @@ export class PostsService {
         contentMarkdown: dto.contentMarkdown,
       },
     });
+  }
+
+  async findPublicPost(postId: string) {
+    const post = await this.prisma.post.findFirst({
+      where: {
+        id: postId,
+        board: {
+          isActive: true,
+          policy: {
+            is: {
+              readRule: AccessRule.PUBLIC,
+            },
+          },
+        },
+      },
+      include: {
+        author: {
+          select: {
+            nickname: true,
+          },
+        },
+        board: {
+          select: {
+            slug: true,
+            name: true,
+          },
+        },
+        comments: {
+          orderBy: {
+            createdAt: 'asc',
+          },
+          include: {
+            author: {
+              select: {
+                nickname: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!post) {
+      throw new NotFoundException(`post not found: ${postId}`);
+    }
+
+    return {
+      post: {
+        id: post.id,
+        title: post.title,
+        contentMarkdown: post.contentMarkdown,
+        createdAt: post.createdAt.toISOString(),
+        authorName: post.author.nickname,
+        board: post.board,
+      },
+      comments: post.comments.map((comment) => ({
+        id: comment.id,
+        authorName: comment.author.nickname,
+        contentMarkdown: comment.contentMarkdown,
+        createdAt: comment.createdAt.toISOString(),
+      })),
+    };
   }
 }

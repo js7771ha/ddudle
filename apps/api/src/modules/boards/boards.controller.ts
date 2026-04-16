@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { BoardsService } from './boards.service';
 
 @Controller('boards')
@@ -8,5 +8,10 @@ export class BoardsController {
   @Get()
   findPublicBoards() {
     return this.boardsService.findPublicBoards();
+  }
+
+  @Get(':slug')
+  findPublicBoardPage(@Param('slug') slug: string) {
+    return this.boardsService.findPublicBoardPage(slug);
   }
 }

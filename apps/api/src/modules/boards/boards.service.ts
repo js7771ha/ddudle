@@ -46,6 +46,61 @@ export class BoardsService {
 
     return board;
   }
+
+  async findPublicBoardPage(slug: string) {
+    const board = await this.prisma.board.findFirst({
+      where: {
+        ...publicBoardWhereInput(),
+        slug,
+      },
+      include: {
+        policy: true,
+        posts: {
+          orderBy: {
+            createdAt: 'desc',
+          },
+          include: {
+            author: {
+              select: {
+                nickname: true,
+              },
+            },
+            _count: {
+              select: {
+                comments: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!board) {
+      throw new NotFoundException(`board not found: ${slug}`);
+    }
+
+    return {
+      board: {
+        slug: board.slug,
+        name: board.name,
+        identityMode: board.policy?.identityMode ?? 'NICKNAME',
+        writeRule: board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
+      },
+      posts: board.posts.map((post) => ({
+        id: post.id,
+        title: post.title,
+        authorName: post.author.nickname,
+        createdAt: post.createdAt.toISOString(),
+        commentCount: post._count.comments,
+      })),
+      adPolicy: {
+        boardSlug: board.slug,
+        showTopAd: board.policy?.showTopAd ?? false,
+        showListMiddleAd: board.policy?.showListMiddleAd ?? false,
+        showBottomAd: board.policy?.showBottomAd ?? false,
+      },
+    };
+  }
 }
 
 function publicBoardWhereInput(): Prisma.BoardWhereInput {
