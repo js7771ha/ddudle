@@ -23,7 +23,7 @@ export function buildGaConfigScript(input: {
   return [
     "gtag('js', new Date());",
     `gtag('config', ${JSON.stringify(input.measurementId)}, ${JSON.stringify({
-      send_page_view: input.sendPageView ?? true,
+      send_page_view: input.sendPageView ?? false,
       app_platform: input.appPlatform,
       site_domain: input.siteDomain,
     })});`,
