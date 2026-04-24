@@ -1,20 +1,11 @@
 'use client';
 
-import { COOKIE_DOMAIN, SITE_DOMAINS } from '@ddudle/shared-config/domains';
-
-const SITE_PREFERENCE_COOKIE_NAME = 'site_preference';
-const SITE_PREFERENCE_MAX_AGE = 60 * 60 * 24 * 30;
+import { buildSitePreferenceCookieValue } from '@ddudle/shared-config/site-switch';
+import { SITE_DOMAINS } from '@ddudle/shared-config/domains';
 
 export function SwitchToMobileButton() {
   function handleClick() {
-    document.cookie = [
-      `${SITE_PREFERENCE_COOKIE_NAME}=mobile`,
-      `Domain=${COOKIE_DOMAIN}`,
-      'Path=/',
-      `Max-Age=${SITE_PREFERENCE_MAX_AGE}`,
-      'Secure',
-      'SameSite=Lax',
-    ].join('; ');
+    document.cookie = buildSitePreferenceCookieValue('mobile');
 
     window.location.href = `${SITE_DOMAINS.mobile}${window.location.pathname}${window.location.search}`;
   }
