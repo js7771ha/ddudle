@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
+import {
+  buildGaBootstrapScript,
+  buildGaConfigScript,
+  buildGaScriptUrl,
+} from '@ddudle/shared-tracking/ga';
 import { SiteHeader } from '../components/site-header';
 import { AdBanner } from '../components/ad-banner';
 import { SidebarRight } from '../components/sidebar-right';
@@ -16,6 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
+  const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
   const [userResult, boardsResult] = await Promise.allSettled([
     getSessionUser(),
     getPublicBoards(),
@@ -28,6 +34,21 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="ko">
       <head>
+        {gaMeasurementId ? (
+          <>
+            <Script async src={buildGaScriptUrl(gaMeasurementId)} strategy="afterInteractive" />
+            <Script id="ga-bootstrap" strategy="afterInteractive">
+              {buildGaBootstrapScript()}
+            </Script>
+            <Script id="ga-config-pc" strategy="afterInteractive">
+              {buildGaConfigScript({
+                measurementId: gaMeasurementId,
+                appPlatform: 'pc',
+                siteDomain: 'www',
+              })}
+            </Script>
+          </>
+        ) : null}
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3705823702826001"
@@ -40,7 +61,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         
         {/* 글로벌 상단 광고 */}
         <div id="global-top-leaderboard-shell" style={{ maxWidth: '1600px', margin: '0 auto', padding: '12px 16px 0 16px' }}>
-          <AdBanner type="top" id="global-top-leaderboard" />
+          <AdBanner type="top" slot="homeTop" />
         </div>
 
         <div className="app-container">

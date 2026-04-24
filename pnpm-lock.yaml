@@ -89,6 +89,9 @@ importers:
       '@ddudle/shared-config':
         specifier: workspace:*
         version: link:../../packages/shared-config
+      '@ddudle/shared-tracking':
+        specifier: workspace:*
+        version: link:../../packages/shared-tracking
       '@ddudle/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -138,6 +141,9 @@ importers:
       '@ddudle/shared-config':
         specifier: workspace:*
         version: link:../../packages/shared-config
+      '@ddudle/shared-tracking':
+        specifier: workspace:*
+        version: link:../../packages/shared-tracking
       '@ddudle/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -220,6 +226,8 @@ importers:
   packages/shared-config: {}
 
   packages/shared-theme: {}
+
+  packages/shared-tracking: {}
 
   packages/shared-types: {}
 

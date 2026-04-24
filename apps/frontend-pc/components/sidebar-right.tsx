@@ -33,7 +33,7 @@ export function SidebarRight() {
         </div>
       </div>
 
-      <AdBanner type="sidebar" id="right-rect-1" />
+      <AdBanner type="sidebar" slot="sidebarPrimary" />
 
       <div className="widget-box">
         <div className="widget-title">
@@ -82,7 +82,7 @@ export function SidebarRight() {
         </ul>
       </div>
 
-      <AdBanner type="sidebar" id="right-skyscraper-sticky" className="sticky-ad" />
+      <AdBanner type="sidebar" slot="sidebarSticky" className="sticky-ad" />
     </aside>
   );
 }

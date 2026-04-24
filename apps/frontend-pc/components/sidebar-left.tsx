@@ -51,7 +51,7 @@ export function SidebarLeft({ boards }: SidebarLeftProps) {
         </nav>
       </div>
 
-      <AdBanner type="sidebar" id="left-wing-banner" />
+      <AdBanner type="sidebar" slot="sidebarLeft" />
     </aside>
   );
 }

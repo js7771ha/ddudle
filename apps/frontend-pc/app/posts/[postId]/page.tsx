@@ -64,13 +64,13 @@ export async function renderPostPage({
             </div>
           </header>
 
-          <AdBanner type="content" id="post-body-top" />
+          <AdBanner type="content" slot="postTop" />
 
           <div style={{ fontSize: '13px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
             <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
             <div style={{ whiteSpace: 'pre-wrap', marginBottom: '40px' }}>{data.post.contentMarkdown}</div>
             
-            <AdBanner type="content" id="post-body-middle" />
+            <AdBanner type="content" slot="postInline" />
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', margin: '60px 0' }}>
@@ -110,7 +110,7 @@ export async function renderPostPage({
             </button>
           </div>
           
-          <AdBanner type="content" id="post-body-bottom" />
+          <AdBanner type="content" slot="postBottom" />
         </article>
 
         <section style={{ background: 'var(--bg-sub)', padding: '32px', borderTop: '1px solid var(--border)' }}>

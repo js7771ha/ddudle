@@ -1,27 +1,32 @@
 import React from 'react';
 import Script from 'next/script';
+import { AD_SLOTS, type PcAdSlot } from '@ddudle/shared-config/ads';
 
 type AdType = 'top' | 'sidebar' | 'inline' | 'content';
 
 interface AdBannerProps {
   type: AdType;
-  id: string;
+  slot: PcAdSlot;
   className?: string;
   scriptHtml?: string;
 }
 
-export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps) {
+const ADSENSE_SLOT_BY_POLICY: Partial<Record<PcAdSlot, string>> = {
+  homeTop: '7673276385',
+  sidebarLeft: '9158582592',
+  sidebarPrimary: '7738175470',
+  sidebarSticky: '2252287101',
+};
+
+export function AdBanner({ type, slot, className = '', scriptHtml }: AdBannerProps) {
   const typeStyles: Record<AdType, React.CSSProperties> = {
     top: { width: '100%', height: '90px', marginBottom: '20px' },
     sidebar: { width: '100%', minHeight: '250px' },
     inline: { width: '100%', height: '80px' },
     content: { width: '100%', minHeight: '150px', margin: '24px 0' },
   };
-  const sidebarSlotById: Record<string, string> = {
-    'left-wing-banner': '9158582592',
-    'right-rect-1': '7738175470',
-    'right-skyscraper-sticky': '2252287101',
-  };
+  const slotId = AD_SLOTS.pc[slot];
+  const adsenseSlot = ADSENSE_SLOT_BY_POLICY[slot];
 
   return (
     <div
@@ -53,31 +58,21 @@ export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps
         {type === 'inline' ? 'SPONSORED' : 'AD'}
       </div>
 
-      {type === 'top' ? (
+      {(type === 'top' || type === 'sidebar') && adsenseSlot ? (
         <>
           <ins
             className="adsbygoogle"
-            style={{ display: 'block', width: '100%', minHeight: '90px' }}
+            style={{
+              display: 'block',
+              width: '100%',
+              minHeight: type === 'top' ? '90px' : '250px',
+            }}
             data-ad-client="ca-pub-3705823702826001"
-            data-ad-slot="7673276385"
+            data-ad-slot={adsenseSlot}
             data-ad-format="auto"
             data-full-width-responsive="true"
           />
-          <Script id={`adsense-${id}`} strategy="afterInteractive">
-            {`(adsbygoogle = window.adsbygoogle || []).push({});`}
-          </Script>
-        </>
-      ) : type === 'sidebar' ? (
-        <>
-          <ins
-            className="adsbygoogle"
-            style={{ display: 'block', width: '100%', minHeight: '250px' }}
-            data-ad-client="ca-pub-3705823702826001"
-            data-ad-slot={sidebarSlotById[id] ?? '7738175470'}
-            data-ad-format="auto"
-            data-full-width-responsive="true"
-          />
-          <Script id={`adsense-${id}`} strategy="afterInteractive">
+          <Script id={`adsense-${slotId}`} strategy="afterInteractive">
             {`(adsbygoogle = window.adsbygoogle || []).push({});`}
           </Script>
         </>
@@ -88,7 +83,7 @@ export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps
         />
       ) : (
         <div style={{ color: 'var(--text-secondary)', fontSize: '12px', textAlign: 'center' }}>
-          <div style={{ fontWeight: 700, marginBottom: '2px', color: 'var(--text-primary)' }}>{id}</div>
+          <div style={{ fontWeight: 700, marginBottom: '2px', color: 'var(--text-primary)' }}>{slotId}</div>
           <div>Advertisement Slot</div>
         </div>
       )}

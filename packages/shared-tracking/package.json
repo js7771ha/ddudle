@@ -1,0 +1,8 @@
+{
+  "name": "@ddudle/shared-tracking",
+  "private": true,
+  "exports": {
+    "./events": "./src/events.ts",
+    "./ga": "./src/ga.ts"
+  }
+}

@@ -52,7 +52,7 @@ export function PostList({ posts, buildPostHref = defaultPostHref }: PostListPro
               {index > 0 && index % AD_INTERVAL === 0 && (
                 <tr className="sponsored-row" style={{ backgroundColor: 'var(--bg-sub)' }}>
                   <td colSpan={6} style={{ padding: '8px 16px' }}>
-                    <AdBanner type="inline" id={`list-inline-${index}`} />
+                    <AdBanner type="inline" slot="postInline" />
                   </td>
                 </tr>
               )}
