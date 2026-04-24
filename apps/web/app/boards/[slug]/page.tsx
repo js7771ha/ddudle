@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AdSlot } from '../../../components/ad-slot';
+import { AdBanner } from '../../../components/ad-banner';
 import { PostList } from '../../../components/post-list';
 import { ApiRequestError, getPublicBoardPage } from '../../../lib/api';
 
@@ -20,44 +20,55 @@ export default async function BoardPage({ params }: BoardPageProps) {
 
     return (
       <div>
-        <header style={{ marginBottom: '20px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <Link href="/" style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>전체 게시판</Link>
-            <span style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>&gt;</span>
-            <span style={{ fontSize: '12px', fontWeight: 600 }}>{data.board.name}</span>
+        <header style={{ marginBottom: '24px', borderBottom: '2px solid var(--dc-blue)', paddingBottom: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <Link href="/" style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 갤러리</Link>
+            <span style={{ fontSize: '11px', color: 'var(--text-sub)' }}>&gt;</span>
+            <span style={{ fontSize: '12px', fontWeight: 800 }}>{data.board.name} 갤러리</span>
           </div>
-          <h1 style={{ fontSize: '28px', fontWeight: 800, margin: '0 0 8px 0' }}>{data.board.name}</h1>
-          <div style={{ display: 'flex', gap: '12px', fontSize: '13px', color: 'var(--muted-foreground)' }}>
-            <span>{identityModeLabel[data.board.identityMode]}</span>
-            <span>|</span>
-            <span>{writeRuleLabel[data.board.writeRule]}</span>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <h1 style={{ fontSize: '26px', fontWeight: 900, margin: 0, letterSpacing: '-1px' }}>{data.board.name} 갤러리</h1>
+            <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: 'var(--text-sub)' }}>
+              <span>{identityModeLabel[data.board.identityMode]}</span>
+              <span>|</span>
+              <span>{writeRuleLabel[data.board.writeRule]}</span>
+            </div>
           </div>
         </header>
 
-        <div style={{ marginBottom: '16px' }}>
-          <AdSlot enabled={data.adPolicy.showTopAd} slotId={`board-top-${data.board.slug}`} />
+        <div style={{ marginBottom: '20px' }}>
+          <AdBanner type="top" id={`board-top-${data.board.slug}`} />
         </div>
 
         <PostList posts={data.posts} />
 
-        <div style={{ marginTop: '16px' }}>
-          <AdSlot enabled={data.adPolicy.showBottomAd} slotId={`board-bottom-${data.board.slug}`} />
-        </div>
-
-        <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ 
+          marginTop: '24px', 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center',
+          borderTop: '1px solid var(--border-color)',
+          paddingTop: '20px'
+        }}>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            <button className="btn-secondary" style={{ padding: '6px 12px', background: 'var(--bg-main)', border: '1px solid var(--border-color)', fontSize: '12px' }}>전체글</button>
+            <button className="btn-secondary" style={{ padding: '6px 12px', background: 'var(--bg-main)', border: '1px solid var(--border-color)', fontSize: '12px' }}>개념글</button>
+          </div>
+          
           <Link 
             href={`/write/${data.board.slug}`}
+            className="btn-primary"
             style={{ 
-              backgroundColor: 'var(--primary)', 
-              color: 'white', 
-              padding: '8px 24px', 
-              borderRadius: '6px', 
-              fontWeight: 700,
-              fontSize: '14px'
+              padding: '10px 30px', 
+              fontSize: '15px'
             }}
           >
             글쓰기
           </Link>
+        </div>
+
+        <div style={{ marginTop: '24px' }}>
+          <AdBanner type="top" id={`board-bottom-${data.board.slug}`} />
         </div>
       </div>
     );

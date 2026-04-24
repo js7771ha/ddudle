@@ -2,71 +2,102 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AttachmentGallery } from '../../../components/attachment-gallery';
 import { CommentThread } from '../../../components/comment-thread';
-import { AdSlot } from '../../../components/ad-slot';
+import { AdBanner } from '../../../components/ad-banner';
 import { ApiRequestError, getPublicPostPage } from '../../../lib/api';
 
 export const dynamic = 'force-dynamic';
 
-type PostPageProps = {
-  params: Promise<{
-    postId: string;
-  }>;
-};
-
-export default async function PostPage({ params }: PostPageProps) {
+export default async function PostPage({ params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params;
 
   try {
     const data = await getPublicPostPage(postId);
 
     return (
-      <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '8px', overflow: 'hidden' }}>
-        <article style={{ padding: '24px' }}>
+      <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <article style={{ padding: '32px' }}>
           <header style={{ borderBottom: '1px solid var(--border)', paddingBottom: '20px', marginBottom: '24px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-              <Link href={`/boards/${data.post.board.slug}`} style={{ fontSize: '14px', color: 'var(--primary)', fontWeight: 600 }}>
-                {data.post.board.name}
+            <div style={{ marginBottom: '12px' }}>
+              <Link href={`/boards/${data.post.board.slug}`} style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 700, backgroundColor: 'var(--primary-bg)', padding: '4px 10px', borderRadius: '6px' }}>
+                {data.post.board.name} 갤러리
               </Link>
             </div>
-            <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 16px 0', lineHeight: 1.4 }}>{data.post.title}</h1>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--muted-foreground)' }}>
-              <div style={{ display: 'flex', gap: '12px' }}>
-                <span style={{ color: 'var(--foreground)', fontWeight: 600 }}>{data.post.authorName}</span>
+            <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 16px 0', lineHeight: 1.4, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+              {data.post.title}
+            </h1>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-sub)', padding: '10px 16px', borderRadius: '8px' }}>
+              <div>
+                <span style={{ color: 'var(--text-primary)', fontWeight: 700, marginRight: '12px' }}>{data.post.authorName}</span>
                 <span>{new Date(data.post.createdAt).toLocaleString()}</span>
               </div>
-              <div style={{ display: 'flex', gap: '12px' }}>
+              <div style={{ display: 'flex', gap: '16px', fontWeight: 500 }}>
                 <span>조회 2,451</span>
-                <span>추천 84</span>
-                <span>댓글 {data.comments.length}</span>
+                <span style={{ color: 'var(--popular)' }}>추천 84</span>
+                <span style={{ color: 'var(--activity)' }}>댓글 {data.comments.length}</span>
               </div>
             </div>
           </header>
 
-          <AdSlot enabled={true} slotId="post-body-top" />
+          <AdBanner type="content" id="post-body-top" />
 
-          <div style={{ fontSize: '16px', lineHeight: 1.8, color: 'var(--foreground)', minHeight: '200px', marginBottom: '32px' }}>
+          <div style={{ fontSize: '16px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
             <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
-            <div style={{ whiteSpace: 'pre-wrap' }}>{data.post.contentMarkdown}</div>
+            <div style={{ whiteSpace: 'pre-wrap', marginBottom: '40px' }}>{data.post.contentMarkdown}</div>
+            
+            <AdBanner type="content" id="post-body-middle" />
           </div>
 
-          <AdSlot enabled={true} slotId="post-body-bottom" />
-
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', margin: '40px 0' }}>
-            <button style={{ padding: '10px 24px', borderRadius: '8px', border: '2px solid var(--primary)', color: 'var(--primary)', fontWeight: 700, background: 'none' }}>👍 추천</button>
-            <button style={{ padding: '10px 24px', borderRadius: '8px', border: '1px solid var(--border)', color: 'var(--muted-foreground)', fontWeight: 700, background: 'none' }}>🚨 신고</button>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', margin: '60px 0' }}>
+            <button style={{ 
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              padding: '16px 40px', 
+              border: '2px solid var(--popular)', 
+              color: 'var(--popular)', 
+              fontWeight: 800, 
+              background: 'var(--popular-bg)',
+              borderRadius: '12px',
+              cursor: 'pointer',
+              fontSize: '18px',
+              transition: 'all 0.2s'
+            }}>
+              <span style={{ fontSize: '24px', marginBottom: '4px' }}>👍</span>
+              <span>84</span>
+            </button>
+            <button style={{ 
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              padding: '16px 40px', 
+              border: '1px solid var(--border)', 
+              color: 'var(--text-secondary)', 
+              fontWeight: 700, 
+              background: 'var(--bg-sub)',
+              borderRadius: '12px',
+              cursor: 'pointer',
+              fontSize: '18px',
+              transition: 'all 0.2s'
+            }}>
+              <span style={{ fontSize: '24px', marginBottom: '4px' }}>🚨</span>
+              <span style={{ fontSize: '14px' }}>신고</span>
+            </button>
           </div>
+          
+          <AdBanner type="content" id="post-body-bottom" />
         </article>
 
-        <section style={{ background: 'var(--muted)', padding: '24px', borderTop: '1px solid var(--border)' }}>
-          <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '20px' }}>전체 댓글 {data.comments.length}개</h3>
+        <section style={{ background: 'var(--bg-sub)', padding: '32px', borderTop: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
+            <span style={{ fontSize: '20px' }}>💬</span>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>전체 댓글 <span style={{ color: 'var(--activity)' }}>{data.comments.length}</span></h3>
+          </div>
           <CommentThread canReport={false} comments={data.comments} />
         </section>
       </div>
     );
   } catch (error) {
-    if (error instanceof ApiRequestError && error.status === 404) {
-      notFound();
-    }
+    if (error instanceof ApiRequestError && error.status === 404) notFound();
     throw error;
   }
 }

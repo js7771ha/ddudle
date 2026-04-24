@@ -1,51 +1,109 @@
 import Link from 'next/link';
-import { AdSlot } from './ad-slot';
+import { AdBanner } from './ad-banner';
 import type { PublicBoardPostSummary } from '../lib/api';
 
-type PostListProps = {
+interface PostListProps {
   posts: PublicBoardPostSummary[];
-};
+}
 
 export function PostList({ posts }: PostListProps) {
-  if (posts.length === 0) {
-    return <div style={{ padding: '40px', textAlign: 'center', color: 'var(--muted-foreground)' }}>등록된 게시글이 없습니다.</div>;
-  }
+  // 광고 삽입 간격 (게시글 7개마다)
+  const AD_INTERVAL = 7;
 
   return (
     <div className="post-list-container">
-      {posts.map((post, index) => (
-        <div key={post.id}>
-          {/* 인피드 광고: 8번째 게시물마다 노출 */}
-          {index > 0 && index % 8 === 0 && (
-            <div className="in-feed-ad">
-              <div className="ad-label">SPONSORED</div>
-              <AdSlot enabled={true} slotId={`infeed-${index}`} />
-            </div>
-          )}
-          
-          <div className="post-row">
-            <div className="post-main">
-              <Link href={`/posts/${post.id}`} className="post-title">
-                {post.title}
-                {post.commentCount > 0 && (
-                  <span style={{ color: '#ef4444', fontSize: '12px', marginLeft: '6px', fontWeight: 'bold' }}>
-                    [{post.commentCount}]
-                  </span>
-                )}
-              </Link>
-              <div className="post-meta-inline">
-                <span style={{ color: 'var(--foreground)', fontWeight: 500 }}>{post.authorName}</span>
-                <span>•</span>
-                <span>{formatDate(post.createdAt)}</span>
-              </div>
-            </div>
-            <div className="post-stats">
-              <span className="stat-item">조회 1.2k</span>
-              <span className="stat-item highlight">추천 42</span>
-            </div>
-          </div>
-        </div>
-      ))}
+      <table className="post-table">
+        <colgroup>
+          <col width="50" />
+          <col width="*" />
+          <col width="100" />
+          <col width="50" />
+          <col width="50" />
+          <col width="50" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th>번호</th>
+            <th>제목</th>
+            <th>글쓴이</th>
+            <th>날짜</th>
+            <th>조회</th>
+            <th>추천</th>
+          </tr>
+        </thead>
+        <tbody>
+          {/* 상단 공지 고정 예시 */}
+          <tr className="notice">
+            <td>공지</td>
+            <td className="title">
+              <Link href="#">[안내] 커뮤니티 통합 공지 및 이용 수칙 (업데이트: 04.24)</Link>
+            </td>
+            <td style={{ fontWeight: 700 }}>운영자</td>
+            <td>04.24</td>
+            <td>1.5k</td>
+            <td>240</td>
+          </tr>
+
+          {posts.map((post, index) => (
+            <React.Fragment key={post.id}>
+              {/* 리스트 중간 광고 삽입 */}
+              {index > 0 && index % AD_INTERVAL === 0 && (
+                <tr className="sponsored-row" style={{ backgroundColor: 'var(--bg-sub)' }}>
+                  <td colSpan={6} style={{ padding: '8px 16px' }}>
+                    <AdBanner type="inline" id={`list-inline-${index}`} />
+                  </td>
+                </tr>
+              )}
+              
+              <tr style={{ cursor: 'pointer' }}>
+                <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
+                  {post.id.slice(-4).toUpperCase()}
+                </td>
+                <td className="title">
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <Link href={`/posts/${post.id}`} style={{ 
+                      color: 'var(--text-primary)', 
+                      fontWeight: 600,
+                      fontSize: '15px'
+                    }}>
+                      {post.title}
+                    </Link>
+                    {post.commentCount > 0 && (
+                      <span style={{ 
+                        color: 'var(--activity)', 
+                        backgroundColor: 'var(--activity-bg)',
+                        fontSize: '11px', 
+                        padding: '1px 6px',
+                        borderRadius: '10px',
+                        marginLeft: '8px', 
+                        fontWeight: 800 
+                      }}>
+                        {post.commentCount}
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                  <span title={post.authorName}>{post.authorName}</span>
+                </td>
+                <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {formatDate(post.createdAt)}
+                </td>
+                <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                  {Math.floor(Math.random() * 500) + 10}
+                </td>
+                <td style={{ 
+                  fontSize: '13px', 
+                  color: 'var(--popular)', 
+                  fontWeight: 800 
+                }}>
+                  {Math.floor(Math.random() * 30)}
+                </td>
+              </tr>
+            </React.Fragment>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -53,10 +111,12 @@ export function PostList({ posts }: PostListProps) {
 function formatDate(dateStr: string) {
   const date = new Date(dateStr);
   const now = new Date();
-  const diff = now.getTime() - date.getTime();
   
-  if (diff < 86400000 && date.getDate() === now.getDate()) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) {
+    return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
   }
-  return date.toLocaleDateString([], { month: '2-digit', day: '2-digit' });
+  
+  return `${(date.getMonth() + 1).toString().padStart(2, '0')}.${date.getDate().toString().padStart(2, '0')}`;
 }
+
+import React from 'react';
