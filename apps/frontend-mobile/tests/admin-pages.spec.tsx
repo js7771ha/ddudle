@@ -19,7 +19,7 @@ describe('frontend-mobile admin pages', () => {
       id: 'admin-1',
       nickname: '운영자',
       status: 'active',
-      permissions: ['admin:console'],
+      permissions: ['board.manage'],
     });
 
     const html = renderToStaticMarkup(await AdminPage());

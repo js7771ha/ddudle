@@ -20,7 +20,7 @@ describe('frontend-mobile auth guards', () => {
       id: 'u-1',
       nickname: '테스터',
       status: 'active',
-      permissions: ['admin:console'],
+      permissions: ['member.manage'],
     });
 
     const html = renderToStaticMarkup(await MyPage());

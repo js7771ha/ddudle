@@ -1,10 +1,11 @@
 import Link from 'next/link';
+import { hasMobileAdminConsoleAccess } from '../../lib/admin';
 import { getSessionUser } from '../../lib/auth';
 
 export default async function AdminPage() {
   const user = await getSessionUser();
 
-  if (!user || user.status !== 'active' || !user.permissions.includes('admin:console')) {
+  if (!user || user.status !== 'active' || !hasMobileAdminConsoleAccess(user.permissions)) {
     return <main>접근 권한이 없습니다.</main>;
   }
 

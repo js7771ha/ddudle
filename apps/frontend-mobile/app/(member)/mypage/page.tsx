@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { hasMobileAdminConsoleAccess } from '../../../lib/admin';
 import { getSessionUser } from '../../../lib/auth';
 
 export default async function MyPage() {
@@ -16,7 +17,7 @@ export default async function MyPage() {
     );
   }
 
-  const canAccessAdmin = user.permissions.includes('admin:console');
+  const canAccessAdmin = hasMobileAdminConsoleAccess(user.permissions);
 
   return (
     <main style={{ display: 'grid', gap: '16px' }}>
