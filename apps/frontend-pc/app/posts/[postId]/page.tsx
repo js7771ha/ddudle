@@ -24,6 +24,18 @@ export async function generateMetadata({
 export default async function PostPage({ params }: { params: Promise<{ postId: string }> }) {
   const { postId } = await params;
 
+  return renderPostPage({ postId });
+}
+
+type PostPageContentOptions = {
+  postId: string;
+  buildBoardHref?: (board: Awaited<ReturnType<typeof getPublicPostPage>>['post']['board']) => string;
+};
+
+export async function renderPostPage({
+  postId,
+  buildBoardHref = defaultBoardHref,
+}: PostPageContentOptions) {
   try {
     const [data, user] = await Promise.all([getPublicPostPage(postId), getSessionUser()]);
 
@@ -32,7 +44,7 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
         <article style={{ padding: '32px' }}>
           <header style={{ borderBottom: '1px solid var(--border)', paddingBottom: '20px', marginBottom: '24px' }}>
             <div style={{ marginBottom: '12px' }}>
-              <Link href={`/boards/${data.post.board.slug}`} style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 700, backgroundColor: 'var(--primary-bg)', padding: '4px 10px', borderRadius: '6px' }}>
+              <Link href={buildBoardHref(data.post.board)} style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 700, backgroundColor: 'var(--primary-bg)', padding: '4px 10px', borderRadius: '6px' }}>
                 {data.post.board.name}
               </Link>
             </div>
@@ -119,4 +131,8 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
     if (error instanceof ApiRequestError && error.status === 404) notFound();
     throw error;
   }
+}
+
+function defaultBoardHref(board: Awaited<ReturnType<typeof getPublicPostPage>>['post']['board']) {
+  return `/boards/${board.slug}`;
 }

@@ -14,6 +14,20 @@ type BoardPageProps = {
 export default async function BoardPage({ params }: BoardPageProps) {
   const { slug } = await params;
 
+  return renderBoardPage({ slug });
+}
+
+type BoardPageContentOptions = {
+  slug: string;
+  homeHref?: string;
+  buildPostHref?: (post: Awaited<ReturnType<typeof getPublicBoardPage>>['posts'][number]) => string;
+};
+
+export async function renderBoardPage({
+  slug,
+  homeHref = '/',
+  buildPostHref,
+}: BoardPageContentOptions) {
   try {
     const data = await getPublicBoardPage(slug);
 
@@ -21,7 +35,7 @@ export default async function BoardPage({ params }: BoardPageProps) {
       <div>
         <header style={{ marginBottom: '24px', borderBottom: '2px solid var(--dc-blue)', paddingBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <Link href="/" style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 게시판</Link>
+            <Link href={homeHref} style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 게시판</Link>
             <span style={{ fontSize: '11px', color: 'var(--text-sub)' }}>&gt;</span>
             <span style={{ fontSize: '12px', fontWeight: 800 }}>{data.board.name}</span>
           </div>
@@ -35,7 +49,7 @@ export default async function BoardPage({ params }: BoardPageProps) {
           </div>
         </header>
 
-        <PostList posts={data.posts} />
+        <PostList posts={data.posts} buildPostHref={buildPostHref} />
 
         <div style={{ 
           marginTop: '24px', 

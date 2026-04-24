@@ -4,6 +4,11 @@ import { getPublicBoards } from '../lib/api';
 
 export const dynamic = 'force-dynamic';
 
+type HomePageBoard = Awaited<ReturnType<typeof getPublicBoards>>['items'][number];
+type HomePageContentOptions = {
+  buildBoardHref?: (board: HomePageBoard) => string;
+};
+
 export default function HomePage() {
   return (
     <Suspense fallback={<HomePageShell boards={[]} />}>
@@ -12,13 +17,19 @@ export default function HomePage() {
   );
 }
 
-export async function HomePageContent() {
+export async function HomePageContent(options: HomePageContentOptions = {}) {
   const boards = await getPublicBoards();
 
-  return <HomePageShell boards={boards.items} />;
+  return <HomePageShell boards={boards.items} buildBoardHref={options.buildBoardHref} />;
 }
 
-function HomePageShell({ boards }: { boards: Awaited<ReturnType<typeof getPublicBoards>>['items'] }) {
+function HomePageShell({
+  boards,
+  buildBoardHref,
+}: {
+  boards: Awaited<ReturnType<typeof getPublicBoards>>['items'];
+  buildBoardHref?: (board: HomePageBoard) => string;
+}) {
   return (
     <div>
       <section style={{ marginBottom: '24px' }}>
@@ -30,7 +41,7 @@ function HomePageShell({ boards }: { boards: Awaited<ReturnType<typeof getPublic
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
           <h2 style={{ fontSize: '18px', fontWeight: 700, margin: 0 }}>게시판 바로가기</h2>
         </div>
-        <BoardList boards={boards} />
+        <BoardList boards={boards} buildBoardHref={buildBoardHref} />
       </section>
 
       <section style={{ marginTop: '32px' }}>

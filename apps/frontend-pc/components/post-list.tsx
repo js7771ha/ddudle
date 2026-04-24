@@ -5,9 +5,10 @@ import type { PublicBoardPostSummary } from '../lib/api';
 
 interface PostListProps {
   posts: PublicBoardPostSummary[];
+  buildPostHref?: (post: PublicBoardPostSummary) => string;
 }
 
-export function PostList({ posts }: PostListProps) {
+export function PostList({ posts, buildPostHref = defaultPostHref }: PostListProps) {
   // 광고 삽입 간격 (게시글 7개마다)
   const AD_INTERVAL = 7;
 
@@ -62,7 +63,7 @@ export function PostList({ posts }: PostListProps) {
                 </td>
                 <td className="title">
                   <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <Link href={`/posts/${post.id}`} style={{ 
+                    <Link href={buildPostHref(post)} style={{
                       color: 'var(--text-primary)', 
                       fontWeight: 600,
                       fontSize: '13px'
@@ -118,4 +119,8 @@ function formatDate(dateStr: string) {
   }
   
   return `${(date.getMonth() + 1).toString().padStart(2, '0')}.${date.getDate().toString().padStart(2, '0')}`;
+}
+
+function defaultPostHref(post: PublicBoardPostSummary) {
+  return `/posts/${post.id}`;
 }
