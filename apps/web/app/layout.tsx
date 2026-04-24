@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { SiteHeader } from '../components/site-header';
 import { AdBanner } from '../components/ad-banner';
-import { SidebarLeft } from '../components/sidebar-left';
 import { SidebarRight } from '../components/sidebar-right';
 import { getSessionUser } from '../lib/auth';
 import { getPublicBoards } from '../lib/api';
@@ -21,34 +21,39 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang="ko">
+      <head>
+        <Script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3705823702826001"
+          crossOrigin="anonymous"
+          strategy="afterInteractive"
+        />
+      </head>
       <body>
-        <SiteHeader canAccessAdmin={canAccessAdmin} />
+        <SiteHeader boards={boards.items} canAccessAdmin={canAccessAdmin} />
         
         {/* 글로벌 상단 광고 */}
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '12px 16px 0 16px' }}>
+        <div id="global-top-leaderboard-shell" style={{ maxWidth: '1600px', margin: '0 auto', padding: '12px 16px 0 16px' }}>
           <AdBanner type="top" id="global-top-leaderboard" />
         </div>
 
         <div className="app-container">
-          {/* 1. 좌측 사이드바 */}
-          <SidebarLeft boards={boards.items} />
-
-          {/* 2. 메인 콘텐츠 */}
+          {/* 1. 메인 콘텐츠 */}
           <main className="main-content">
             {children}
           </main>
 
-          {/* 3. 우측 사이드바 */}
+          {/* 2. 우측 사이드바 */}
           <SidebarRight />
         </div>
 
         <footer style={{ 
           borderTop: '1px solid var(--border-color)', 
           background: 'var(--bg-main)', 
-          padding: '50px 0', 
+          padding: '60px 0', 
           marginTop: '60px' 
         }}>
-          <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '0 16px', color: 'var(--text-sub)', fontSize: '12px' }}>
+          <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '0 24px', color: 'var(--text-sub)', fontSize: '13px' }}>
             <div style={{ fontWeight: 900, color: 'var(--dc-blue)', marginBottom: '12px', fontSize: '20px', letterSpacing: '-1px' }}>
               떠들 (ddudle)
             </div>

@@ -1,17 +1,23 @@
 :root {
+  --color-primary: #4f46e5;
+  --color-accent: #f59e0b;
+  --color-sub-accent: #10b981;
+  --color-text: #111827;
+
   /* Primary (Brand) */
-  --primary: #4f46e5;
+  --primary: var(--color-primary);
   --primary-hover: #4338ca;
   --primary-active: #3730a3;
   --primary-bg: #eef2ff;
+  --primary-foreground: #ffffff;
 
   /* Popular / Recommendation */
-  --popular: #f59e0b;
+  --popular: var(--color-accent);
   --popular-hover: #d97706;
   --popular-bg: #fffbeb;
 
   /* Comment / Activity */
-  --activity: #10b981;
+  --activity: var(--color-sub-accent);
   --activity-bg: #ecfdf5;
 
   /* Warning / Danger */
@@ -25,21 +31,20 @@
   --border: #e5e7eb;
 
   /* Text */
-  --text-primary: #111827;
+  --text-primary: var(--color-text);
   --text-secondary: #6b7280;
   --text-muted: #9ca3af;
 
-  --left-width: 200px;
-  --right-width: 320px;
+  --right-width: 360px;
 }
 
 body {
   font-family: 'Pretendard Variable', -apple-system, system-ui, sans-serif;
   background-color: var(--bg-sub);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: 13px;
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.6;
   letter-spacing: -0.01em;
   color-scheme: light;
 }
@@ -48,22 +53,21 @@ a { color: inherit; text-decoration: none; transition: all 0.2s; }
 a:hover { color: var(--primary); }
 
 .app-container {
-  max-width: 1240px;
+  max-width: 1600px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: var(--left-width) 1fr var(--right-width);
-  gap: 20px;
-  padding: 20px;
+  grid-template-columns: minmax(0, 1fr) var(--right-width);
+  gap: 24px;
+  padding: 24px;
 }
 
-@media (max-width: 1150px) {
-  .app-container { grid-template-columns: var(--left-width) 1fr; }
+@media (max-width: 1400px) {
+  .app-container { grid-template-columns: 1fr; }
   .sidebar-right { display: none; }
 }
 
-@media (max-width: 800px) {
+@media (max-width: 1000px) {
   .app-container { grid-template-columns: 1fr; padding: 12px; gap: 0; }
-  .sidebar-left { display: none; }
 }
 
 /* 고밀도 테이블 현대화 */
@@ -95,7 +99,7 @@ a:hover { color: var(--primary); }
 .post-table .title { 
   text-align: left; 
   padding-left: 16px; 
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--text-primary);
 }
@@ -148,5 +152,3 @@ a:hover { color: var(--primary); }
   background-color: var(--primary-hover);
   text-decoration: none;
 }
-
-

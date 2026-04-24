@@ -1,18 +1,50 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import RootLayout, { metadata } from '../app/layout';
-import HomePage from '../app/page';
+import { HomePageContent } from '../app/page';
+import { getSessionUser } from '../lib/auth';
+
+vi.mock('../lib/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/auth')>();
+
+  return {
+    ...actual,
+    getSessionUser: vi.fn(),
+  };
+});
+
+const fetchMock = vi.fn<typeof fetch>();
 
 describe('web workspace', () => {
-  it('renders the real app shell with the home page content', () => {
+  it('renders the real app shell with the home page content', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
+    vi.mocked(getSessionUser).mockResolvedValue(null);
+    fetchMock.mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        items: [
+          {
+            slug: 'free',
+            name: '자유 게시판',
+            sortOrder: 1,
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            identityMode: 'NICKNAME',
+          },
+        ],
+      }),
+    } as Response);
+    vi.stubGlobal('fetch', fetchMock);
+
     const html = renderToStaticMarkup(
-      createElement(RootLayout, undefined, createElement(HomePage)),
+      await RootLayout({ children: await HomePageContent() }),
     );
 
-    expect(metadata.title).toBe('ddudle community');
+    expect(metadata.title).toBe('떠들 (ddudle) - 검증 회원 기반 커뮤니티');
     expect(html).toContain('lang="ko"');
-    expect(html).toContain('ddudle community platform');
-    expect(html).toContain('Workspace bootstrap complete for the public web shell.');
+    expect(html).toContain('떠들 beta');
+    expect(html).toContain('커뮤니티 홈');
   });
 });

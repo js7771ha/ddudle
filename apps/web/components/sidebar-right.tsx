@@ -10,7 +10,11 @@ export function SidebarRight() {
           <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>
             커뮤니티를 더 즐겁게, <span style={{ color: 'var(--primary)', fontWeight: 800 }}>떠들!</span>
           </p>
-          <Link href="/login" className="btn-primary" style={{ width: '100%', display: 'block' }}>
+          <Link
+            href="/login"
+            className="btn-primary"
+            style={{ width: '100%', maxWidth: '100%', display: 'block', boxSizing: 'border-box' }}
+          >
             로그인
           </Link>
           <div style={{ 

@@ -1,4 +1,5 @@
 import React from 'react';
+import Script from 'next/script';
 
 type AdType = 'top' | 'sidebar' | 'inline' | 'content';
 
@@ -16,11 +17,16 @@ export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps
     inline: { width: '100%', height: '80px' },
     content: { width: '100%', minHeight: '150px', margin: '24px 0' },
   };
+  const sidebarSlotById: Record<string, string> = {
+    'left-wing-banner': '9158582592',
+    'right-rect-1': '7738175470',
+    'right-skyscraper-sticky': '2252287101',
+  };
 
   return (
-    <div 
-      className={`ad-banner-container ad-${type} ${className}`} 
-      style={{ 
+    <div
+      className={`ad-banner-container ad-${type} ${className}`}
+      style={{
         ...typeStyles[type],
         backgroundColor: 'var(--bg-sub)',
         border: '1px solid var(--border)',
@@ -47,7 +53,35 @@ export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps
         {type === 'inline' ? 'SPONSORED' : 'AD'}
       </div>
 
-      {scriptHtml ? (
+      {type === 'top' ? (
+        <>
+          <ins
+            className="adsbygoogle"
+            style={{ display: 'block', width: '100%', minHeight: '90px' }}
+            data-ad-client="ca-pub-3705823702826001"
+            data-ad-slot="7673276385"
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+          <Script id={`adsense-${id}`} strategy="afterInteractive">
+            {`(adsbygoogle = window.adsbygoogle || []).push({});`}
+          </Script>
+        </>
+      ) : type === 'sidebar' ? (
+        <>
+          <ins
+            className="adsbygoogle"
+            style={{ display: 'block', width: '100%', minHeight: '250px' }}
+            data-ad-client="ca-pub-3705823702826001"
+            data-ad-slot={sidebarSlotById[id] ?? '7738175470'}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+          <Script id={`adsense-${id}`} strategy="afterInteractive">
+            {`(adsbygoogle = window.adsbygoogle || []).push({});`}
+          </Script>
+        </>
+      ) : scriptHtml ? (
         <div 
           dangerouslySetInnerHTML={{ __html: scriptHtml }} 
           style={{ width: '100%', height: '100%' }}
@@ -61,4 +95,3 @@ export function AdBanner({ type, id, className = '', scriptHtml }: AdBannerProps
     </div>
   );
 }
-

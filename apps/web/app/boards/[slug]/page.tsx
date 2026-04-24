@@ -22,12 +22,12 @@ export default async function BoardPage({ params }: BoardPageProps) {
       <div>
         <header style={{ marginBottom: '24px', borderBottom: '2px solid var(--dc-blue)', paddingBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-            <Link href="/" style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 갤러리</Link>
+            <Link href="/" style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 게시판</Link>
             <span style={{ fontSize: '11px', color: 'var(--text-sub)' }}>&gt;</span>
-            <span style={{ fontSize: '12px', fontWeight: 800 }}>{data.board.name} 갤러리</span>
+            <span style={{ fontSize: '12px', fontWeight: 800 }}>{data.board.name}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <h1 style={{ fontSize: '26px', fontWeight: 900, margin: 0, letterSpacing: '-1px' }}>{data.board.name} 갤러리</h1>
+            <h1 style={{ fontSize: '26px', fontWeight: 900, margin: 0, letterSpacing: '-1px' }}>{data.board.name}</h1>
             <div style={{ display: 'flex', gap: '12px', fontSize: '12px', color: 'var(--text-sub)' }}>
               <span>{identityModeLabel[data.board.identityMode]}</span>
               <span>|</span>
@@ -35,10 +35,6 @@ export default async function BoardPage({ params }: BoardPageProps) {
             </div>
           </div>
         </header>
-
-        <div style={{ marginBottom: '20px' }}>
-          <AdBanner type="top" id={`board-top-${data.board.slug}`} />
-        </div>
 
         <PostList posts={data.posts} />
 
@@ -67,9 +63,6 @@ export default async function BoardPage({ params }: BoardPageProps) {
           </Link>
         </div>
 
-        <div style={{ marginTop: '24px' }}>
-          <AdBanner type="top" id={`board-bottom-${data.board.slug}`} />
-        </div>
       </div>
     );
   } catch (error) {

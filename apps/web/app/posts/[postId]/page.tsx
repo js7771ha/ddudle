@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AttachmentGallery } from '../../../components/attachment-gallery';
+import { CommentForm } from '../../../components/comment/comment-form';
 import { CommentThread } from '../../../components/comment-thread';
+import { AuthGateMessage } from '../../../components/forms/auth-gate-message';
 import { AdBanner } from '../../../components/ad-banner';
 import { ApiRequestError, getPublicPostPage } from '../../../lib/api';
+import { getSessionUser } from '../../../lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +14,7 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
   const { postId } = await params;
 
   try {
-    const data = await getPublicPostPage(postId);
+    const [data, user] = await Promise.all([getPublicPostPage(postId), getSessionUser()]);
 
     return (
       <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
@@ -19,13 +22,13 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
           <header style={{ borderBottom: '1px solid var(--border)', paddingBottom: '20px', marginBottom: '24px' }}>
             <div style={{ marginBottom: '12px' }}>
               <Link href={`/boards/${data.post.board.slug}`} style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 700, backgroundColor: 'var(--primary-bg)', padding: '4px 10px', borderRadius: '6px' }}>
-                {data.post.board.name} 갤러리
+                {data.post.board.name}
               </Link>
             </div>
-            <h1 style={{ fontSize: '26px', fontWeight: 800, margin: '0 0 16px 0', lineHeight: 1.4, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
+            <h1 style={{ fontSize: '22px', fontWeight: 800, margin: '0 0 16px 0', lineHeight: 1.4, color: 'var(--text-primary)', letterSpacing: '-0.5px' }}>
               {data.post.title}
             </h1>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-sub)', padding: '10px 16px', borderRadius: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12.3px', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-sub)', padding: '10px 16px', borderRadius: '8px' }}>
               <div>
                 <span style={{ color: 'var(--text-primary)', fontWeight: 700, marginRight: '12px' }}>{data.post.authorName}</span>
                 <span>{new Date(data.post.createdAt).toLocaleString()}</span>
@@ -40,7 +43,7 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
 
           <AdBanner type="content" id="post-body-top" />
 
-          <div style={{ fontSize: '16px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
+          <div style={{ fontSize: '13px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
             <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
             <div style={{ whiteSpace: 'pre-wrap', marginBottom: '40px' }}>{data.post.contentMarkdown}</div>
             
@@ -59,10 +62,10 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
               background: 'var(--popular-bg)',
               borderRadius: '12px',
               cursor: 'pointer',
-              fontSize: '18px',
+              fontSize: '13px',
               transition: 'all 0.2s'
             }}>
-              <span style={{ fontSize: '24px', marginBottom: '4px' }}>👍</span>
+              <span style={{ fontSize: '20px', marginBottom: '4px' }}>👍</span>
               <span>84</span>
             </button>
             <button style={{ 
@@ -76,11 +79,11 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
               background: 'var(--bg-sub)',
               borderRadius: '12px',
               cursor: 'pointer',
-              fontSize: '18px',
+              fontSize: '13px',
               transition: 'all 0.2s'
             }}>
-              <span style={{ fontSize: '24px', marginBottom: '4px' }}>🚨</span>
-              <span style={{ fontSize: '14px' }}>신고</span>
+              <span style={{ fontSize: '20px', marginBottom: '4px' }}>🚨</span>
+              <span style={{ fontSize: '13px' }}>신고</span>
             </button>
           </div>
           
@@ -90,7 +93,12 @@ export default async function PostPage({ params }: { params: Promise<{ postId: s
         <section style={{ background: 'var(--bg-sub)', padding: '32px', borderTop: '1px solid var(--border)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '24px' }}>
             <span style={{ fontSize: '20px' }}>💬</span>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>전체 댓글 <span style={{ color: 'var(--activity)' }}>{data.comments.length}</span></h3>
+            <h3 style={{ fontSize: '13px', fontWeight: 800, margin: 0 }}>전체 댓글 <span style={{ color: 'var(--activity)' }}>{data.comments.length}</span></h3>
+          </div>
+          <div style={{ marginBottom: '24px' }}>
+            {!user ? <p>로그인하고 이메일 인증을 완료해야 댓글을 작성할 수 있습니다.</p> : null}
+            {user && user.status !== 'active' ? <AuthGateMessage status={user.status} /> : null}
+            {user?.status === 'active' ? <CommentForm canWrite postId={postId} /> : null}
           </div>
           <CommentThread canReport={false} comments={data.comments} />
         </section>

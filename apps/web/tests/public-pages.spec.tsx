@@ -38,7 +38,7 @@ describe('public SSR pages', () => {
   });
 
   it('renders the public home shell with the ddudle brand and board links', async () => {
-    fetchMock.mockResolvedValueOnce(
+    fetchMock.mockResolvedValue(
       jsonResponse({
         items: [
           {
@@ -54,7 +54,7 @@ describe('public SSR pages', () => {
     );
 
     const html = renderToStaticMarkup(
-      createElement(RootLayout, undefined, await HomePageContent()),
+      await RootLayout({ children: await HomePageContent() }),
     );
 
     expect(html).toContain('떠들');
@@ -102,8 +102,8 @@ describe('public SSR pages', () => {
     expect(html).toContain('자유 게시판');
     expect(html).toContain('첫 글');
     expect(html).toContain('/posts/post-1');
-    expect(html).toContain('AdSense Slot: board-top-free');
-    expect(html).toContain('댓글 2');
+    expect(html).not.toContain('board-top-free');
+    expect(html).toContain('>2</span>');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
       next: { revalidate: 30 },
     });
@@ -135,6 +135,8 @@ describe('public SSR pages', () => {
         ],
       }),
     );
+
+    getSessionUserMock.mockResolvedValueOnce(null);
 
     const html = renderToStaticMarkup(
       await PostPage({
@@ -169,13 +171,13 @@ describe('public SSR pages', () => {
   it('renders the home route as a suspense shell for SSR data loading', () => {
     const html = renderToStaticMarkup(createElement(HomePage));
 
-    expect(html).toContain('떠들');
+    expect(html).toContain('커뮤니티 홈');
     expect(html).not.toContain('/login');
     expect(html).not.toContain('/register');
   });
 
   it('does not expose login or register links before those routes exist', () => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { canAccessAdmin: false }));
+    const html = renderToStaticMarkup(createElement(SiteHeader, { boards: [], canAccessAdmin: false }));
 
     expect(html).toContain('홈');
     expect(html).not.toContain('/login');

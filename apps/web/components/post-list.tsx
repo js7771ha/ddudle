@@ -1,3 +1,4 @@
+import React from 'react';
 import Link from 'next/link';
 import { AdBanner } from './ad-banner';
 import type { PublicBoardPostSummary } from '../lib/api';
@@ -64,7 +65,7 @@ export function PostList({ posts }: PostListProps) {
                     <Link href={`/posts/${post.id}`} style={{ 
                       color: 'var(--text-primary)', 
                       fontWeight: 600,
-                      fontSize: '15px'
+                      fontSize: '13px'
                     }}>
                       {post.title}
                     </Link>
@@ -83,7 +84,7 @@ export function PostList({ posts }: PostListProps) {
                     )}
                   </div>
                 </td>
-                <td style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                <td style={{ fontSize: '12.3px', color: 'var(--text-secondary)' }}>
                   <span title={post.authorName}>{post.authorName}</span>
                 </td>
                 <td style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -93,7 +94,7 @@ export function PostList({ posts }: PostListProps) {
                   {Math.floor(Math.random() * 500) + 10}
                 </td>
                 <td style={{ 
-                  fontSize: '13px', 
+                  fontSize: '12.3px', 
                   color: 'var(--popular)', 
                   fontWeight: 800 
                 }}>
@@ -118,5 +119,3 @@ function formatDate(dateStr: string) {
   
   return `${(date.getMonth() + 1).toString().padStart(2, '0')}.${date.getDate().toString().padStart(2, '0')}`;
 }
-
-import React from 'react';

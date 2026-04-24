@@ -11,7 +11,7 @@ export function SidebarLeft({ boards }: SidebarLeftProps) {
     <aside className="sidebar-left sticky-aside">
       <div className="widget-box" style={{ padding: '12px' }}>
         <div className="widget-title" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '8px', marginBottom: '8px' }}>
-          <span>📌 전체 갤러리</span>
+          <span>📌 전체 게시판</span>
         </div>
         <nav style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
           <Link href="/" style={{ 

@@ -109,6 +109,7 @@ describe('auth guards', () => {
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '작성자',
+          imageObjectKeys: [],
           board: {
             slug: 'free',
             name: '자유 게시판',
@@ -140,6 +141,7 @@ describe('auth guards', () => {
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '작성자',
+          imageObjectKeys: [],
           board: {
             slug: 'free',
             name: '자유 게시판',
