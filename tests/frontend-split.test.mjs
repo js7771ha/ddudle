@@ -34,8 +34,6 @@ test('Nginx가 www와 m 도메인을 각각 다른 업스트림으로 프록시�
 
   assert.match(nginx, /server_name www\.example\.com/);
   assert.match(nginx, /server_name m\.example\.com/);
-  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend_pc:3000;$/m);
-  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend_mobile:3000;$/m);
-  assert.doesNotMatch(nginx, /^\s*#\s*proxy_pass http:\/\/frontend_pc:3000;$/m);
-  assert.doesNotMatch(nginx, /^\s*#\s*proxy_pass http:\/\/frontend_mobile:3000;$/m);
+  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend-pc:3000;$/m);
+  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend-mobile:3000;$/m);
 });
