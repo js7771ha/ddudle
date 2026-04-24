@@ -1,0 +1,7 @@
+{
+  "name": "@ddudle/shared-theme",
+  "private": true,
+  "exports": {
+    "./tokens.css": "./src/tokens.css"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@ddudle/shared-config",
+  "private": true,
+  "exports": {
+    "./domains": "./src/domains.ts",
+    "./env": "./src/env.ts"
+  }
+}

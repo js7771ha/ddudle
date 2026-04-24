@@ -1,26 +1,25 @@
-import { getServerApiBaseUrl } from './runtime-config';
-
-export type SessionStatus = 'pending_verification' | 'active' | 'suspended';
-
-export type SessionUser = {
-  id: string;
-  nickname: string;
-  status: SessionStatus;
-  permissions: string[];
-};
+import { ApiRequestError, createApiClient } from '@ddudle/shared-api/client';
+import { getServerApiBaseUrl } from '@ddudle/shared-config/env';
+export type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
+import type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const cookieHeader = await readCookieHeader();
-  const response = await fetch(`${getApiBaseUrl()}/auth/me`, {
-    cache: 'no-store',
-    headers: cookieHeader ? { cookie: cookieHeader } : undefined,
-  });
 
-  if (!response.ok) {
-    return null;
+  try {
+    return await createApiClient({
+      baseUrl: getApiBaseUrl(),
+      cookieHeader: cookieHeader || undefined,
+    }).get<SessionUser>('/auth/me', {
+      cache: 'no-store',
+    });
+  } catch (error) {
+    if (error instanceof ApiRequestError) {
+      return null;
+    }
+
+    throw error;
   }
-
-  return response.json() as Promise<SessionUser>;
 }
 
 export function getSessionStatusLabel(status: SessionStatus) {

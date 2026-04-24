@@ -12,6 +12,9 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/e2e/tsconfig.json"
   },
   "dependencies": {
+    "@ddudle/shared-api": "workspace:*",
+    "@ddudle/shared-config": "workspace:*",
+    "@ddudle/shared-types": "workspace:*",
     "next": "16.2.4",
     "react": "19.2.5",
     "react-dom": "19.2.5"
