@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { SwitchToMobileButton } from './layout/switch-to-mobile-button';
 
 type SiteHeaderProps = {
   boards: { slug: string; name: string }[];
@@ -96,11 +97,11 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
         </nav>
       </div>
 
-      <div
-        style={{
-          maxWidth: '1600px',
-          margin: '0 auto',
-          padding: '0 24px',
+        <div
+          style={{
+            maxWidth: '1600px',
+            margin: '0 auto',
+            padding: '0 24px',
           borderTop: '1px solid rgba(255,255,255,0.18)',
           background: 'var(--primary)',
         }}
@@ -116,6 +117,7 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
             minHeight: '52px',
           }}
         >
+          <SwitchToMobileButton />
           <Link
             href="/"
             style={{

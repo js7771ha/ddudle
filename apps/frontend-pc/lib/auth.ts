@@ -4,11 +4,12 @@ export type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
 import type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
 
 export async function getSessionUser(): Promise<SessionUser | null> {
+  const baseUrl = getApiBaseUrl();
   const cookieHeader = await readCookieHeader();
 
   try {
     return await createApiClient({
-      baseUrl: getApiBaseUrl(),
+      baseUrl,
       cookieHeader: cookieHeader || undefined,
     }).get<SessionUser>('/auth/me', {
       cache: 'no-store',

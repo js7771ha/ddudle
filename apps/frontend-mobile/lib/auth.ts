@@ -1,11 +1,6 @@
-export type SessionStatus = 'active' | 'pending_verification' | 'suspended';
-
-export type SessionUser = {
-  id: string;
-  nickname: string;
-  status: SessionStatus;
-  permissions: string[];
-};
+import { getServerApiBaseUrl } from '@ddudle/shared-config/env';
+export type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
+import type { SessionUser } from '@ddudle/shared-types/auth';
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const baseUrl = getApiBaseUrl();
@@ -41,5 +36,5 @@ async function readCookieHeader() {
 }
 
 function getApiBaseUrl() {
-  return process.env.INTERNAL_API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || '';
+  return getServerApiBaseUrl();
 }

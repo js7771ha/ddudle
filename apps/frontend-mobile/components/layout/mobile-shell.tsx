@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { SwitchToPcButton } from './switch-to-pc-button';
 
 export function MobileShell({ children }: { children: ReactNode }) {
   return (
@@ -25,7 +26,10 @@ export function MobileShell({ children }: { children: ReactNode }) {
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <strong style={{ fontSize: '20px', letterSpacing: '-0.03em' }}>떠들 모바일</strong>
-            <span style={{ fontSize: '12px', color: '#667085' }}>public beta</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontSize: '12px', color: '#667085' }}>public beta</span>
+              <SwitchToPcButton />
+            </div>
           </div>
           <nav aria-label="모바일 공개 네비게이션" style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <Link href="/" style={linkStyle}>
