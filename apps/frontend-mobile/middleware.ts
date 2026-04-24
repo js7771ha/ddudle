@@ -7,14 +7,18 @@ import { SITE_PREFERENCE_COOKIE_NAME } from '@ddudle/shared-config/site-switch';
 export { resolveTargetSite } from '@ddudle/shared-config/site-switch';
 
 export function middleware(request: NextRequest) {
-  const currentSite = resolveCurrentSite(request.nextUrl.hostname);
+  const requestHost =
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host') ??
+    request.nextUrl.host;
+  const currentSite = resolveCurrentSite(requestHost);
 
   if (!currentSite) {
     return NextResponse.next();
   }
 
   const targetSite = resolveTargetSite({
-    host: request.nextUrl.host,
+    host: requestHost,
     userAgent: request.headers.get('user-agent') ?? '',
     preference: request.cookies.get(SITE_PREFERENCE_COOKIE_NAME)?.value ?? '',
   });
