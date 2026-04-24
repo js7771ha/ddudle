@@ -187,13 +187,20 @@ describe('compose services', () => {
   });
 
   it(
-    'builds the production web image and emits a real ready signal from the running container',
+    'builds the production pc image and emits a real ready signal from the running container',
     async () => {
       const imageTag = `ddudle-web-infra-test:${Date.now()}`;
       const containerName = `ddudle-web-infra-test-${process.pid}-${Date.now()}`;
 
       try {
-        const buildResult = runDocker(['build', '-f', 'apps/web/Dockerfile', '-t', imageTag, '.']);
+        const buildResult = runDocker([
+          'build',
+          '-f',
+          'apps/frontend-pc/Dockerfile',
+          '-t',
+          imageTag,
+          '.',
+        ]);
         expect(buildResult.status).toBe(0);
 
         const runResult = runDocker(['run', '-d', '--rm', '--name', containerName, '-P', imageTag]);
@@ -208,7 +215,8 @@ describe('compose services', () => {
         const { html, logs } = await waitForWebReady(containerName, hostPort!);
         expect(logs).toContain('next start --hostname 0.0.0.0 --port 3000');
         expect(logs).toContain('Ready in');
-        expect(html).toContain('ddudle community platform');
+        expect(html).toContain('떠들 beta');
+        expect(html).toContain('커뮤니티 홈');
       } finally {
         runDocker(['rm', '-f', containerName]);
         runDocker(['image', 'rm', '-f', imageTag]);

@@ -1,0 +1,10 @@
+:root {
+  --color-primary: #4f46e5;
+  --color-accent: #f59e0b;
+  --color-sub-accent: #10b981;
+  --color-text: #111827;
+  --primary: var(--color-primary);
+  --popular: var(--color-accent);
+  --activity: var(--color-sub-accent);
+  --text-primary: var(--color-text);
+}

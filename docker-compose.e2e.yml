@@ -1,0 +1,8 @@
+services:
+  nginx:
+    ports:
+      - "43020:80"
+    extra_hosts:
+      - "frontend-pc:host-gateway"
+      - "frontend-mobile:host-gateway"
+      - "api:host-gateway"

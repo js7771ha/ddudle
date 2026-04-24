@@ -1,0 +1,18 @@
+{
+  "name": "@ddudle/shared-auth",
+  "private": true,
+  "scripts": {
+    "test": "vitest run"
+  },
+  "exports": {
+    "./cookies": "./src/cookies.ts"
+  },
+  "dependencies": {
+    "@ddudle/shared-config": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "25.6.0",
+    "typescript": "5.9.3",
+    "vitest": "4.1.4"
+  }
+}

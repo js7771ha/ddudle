@@ -1,0 +1,8 @@
+{
+  "name": "@ddudle/shared-types",
+  "private": true,
+  "exports": {
+    "./api": "./src/api.ts",
+    "./auth": "./src/auth.ts"
+  }
+}
