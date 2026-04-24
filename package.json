@@ -10,10 +10,11 @@
     "build:mobile": "pnpm --filter @ddudle/frontend-mobile build",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
+    "test:shared": "pnpm --filter @ddudle/shared-auth test && pnpm --filter @ddudle/shared-api test",
     "test:pc": "pnpm --filter @ddudle/frontend-pc test",
     "test:mobile": "pnpm --filter @ddudle/frontend-mobile test",
-    "test": "pnpm --filter @ddudle/api test && pnpm test:pc && pnpm test:mobile",
-    "test:e2e": "pnpm --filter @ddudle/frontend-pc test:e2e",
+    "test": "pnpm --filter @ddudle/api test && pnpm test:shared && pnpm test:pc && pnpm test:mobile",
+    "test:e2e": "pnpm --filter @ddudle/frontend-pc test:e2e && pnpm --filter @ddudle/frontend-mobile test:e2e",
     "verify:runtime": "pnpm --filter @ddudle/api test -- infra-config.spec.ts --runInBand && docker compose config",
     "typecheck": "pnpm -r typecheck",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm verify:runtime"

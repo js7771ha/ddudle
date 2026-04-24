@@ -78,7 +78,7 @@ export default defineConfig({
     },
     {
       command:
-        'sh -lc "docker compose down --remove-orphans >/dev/null 2>&1 || true; exec docker compose run --rm --service-ports --no-deps nginx"',
+        'sh -lc "docker compose -f docker-compose.yml -f docker-compose.e2e.yml down --remove-orphans >/dev/null 2>&1 || true; exec docker compose -f docker-compose.yml -f docker-compose.e2e.yml run --rm --service-ports --no-deps nginx"',
       cwd: workspaceRoot,
       port: edgePort,
       reuseExistingServer: true,
