@@ -1,4 +1,5 @@
 import { ApiRequestError, createApiClient } from '@ddudle/shared-api/client';
+import { createBoardApi } from '@ddudle/shared-api/board';
 import { getServerApiBaseUrl } from '@ddudle/shared-config/env';
 import type {
   BoardAdPolicy,
@@ -31,15 +32,21 @@ export async function fetchJson<T>(path: string): Promise<T> {
 }
 
 export function getPublicBoards() {
-  return fetchJson<PublicBoardsResponse>('/boards');
+  return createBoardApi(getApiBaseUrl()).getPublicBoards({
+    next: { revalidate: 30 },
+  });
 }
 
 export function getPublicBoardPage(slug: string) {
-  return fetchJson<PublicBoardPageResponse>(`/boards/${slug}`);
+  return createBoardApi(getApiBaseUrl()).getPublicBoardPage(slug, {
+    next: { revalidate: 30 },
+  });
 }
 
 export function getPublicPostPage(postId: string) {
-  return fetchJson<PublicPostPageResponse>(`/posts/${postId}`);
+  return createBoardApi(getApiBaseUrl()).getPublicPostPage(postId, {
+    next: { revalidate: 30 },
+  });
 }
 
 function getApiBaseUrl() {

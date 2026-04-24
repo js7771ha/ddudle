@@ -1,7 +1,22 @@
-import { SITE_DOMAINS } from '@ddudle/shared-config/domains';
-import type { PublicBoardsResponse } from '@ddudle/shared-types/api';
+import type {
+  PublicBoardPageResponse,
+  PublicBoardsResponse,
+  PublicPostPageResponse,
+} from '@ddudle/shared-types/api';
 import { createApiClient } from './client';
 
-export function getPublicBoards(cookieHeader?: string) {
-  return createApiClient({ baseUrl: SITE_DOMAINS.api, cookieHeader }).get<PublicBoardsResponse>('/boards');
+export function createBoardApi(baseUrl: string, cookieHeader?: string) {
+  const client = createApiClient({ baseUrl, cookieHeader });
+
+  return {
+    getPublicBoards(init?: RequestInit) {
+      return client.get<PublicBoardsResponse>('/boards', init);
+    },
+    getPublicBoardPage(slug: string, init?: RequestInit) {
+      return client.get<PublicBoardPageResponse>(`/boards/${slug}`, init);
+    },
+    getPublicPostPage(postId: string, init?: RequestInit) {
+      return client.get<PublicPostPageResponse>(`/posts/${postId}`, init);
+    },
+  };
 }
