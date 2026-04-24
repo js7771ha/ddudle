@@ -47,4 +47,19 @@ describe('web workspace', () => {
     expect(html).toContain('떠들 beta');
     expect(html).toContain('커뮤니티 홈');
   });
+
+  it('renders the shell even when server-side API requests fail', async () => {
+    process.env.INTERNAL_API_BASE_URL = 'http://api:3001';
+    vi.mocked(getSessionUser).mockRejectedValueOnce(new TypeError('fetch failed'));
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: createElement('div', undefined, 'fallback child') }),
+    );
+
+    expect(html).toContain('떠들 beta');
+    expect(html).toContain('fallback child');
+    expect(html).toContain('전체 게시판');
+  });
 });

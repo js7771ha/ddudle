@@ -208,7 +208,8 @@ describe('compose services', () => {
         const { html, logs } = await waitForWebReady(containerName, hostPort!);
         expect(logs).toContain('next start --hostname 0.0.0.0 --port 3000');
         expect(logs).toContain('Ready in');
-        expect(html).toContain('ddudle community platform');
+        expect(html).toContain('떠들 beta');
+        expect(html).toContain('커뮤니티 홈');
       } finally {
         runDocker(['rm', '-f', containerName]);
         runDocker(['image', 'rm', '-f', imageTag]);

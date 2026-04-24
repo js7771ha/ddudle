@@ -2,15 +2,15 @@
   "name": "@ddudle/api",
   "private": true,
   "scripts": {
-    "start:dev": "nest start --watch",
+    "start:dev": "pnpm prisma:generate && nest start --watch",
     "start:prod": "node dist/main.js",
-    "build": "nest build -p tsconfig.build.json",
+    "build": "pnpm prisma:generate && nest build -p tsconfig.build.json",
     "lint": "eslint . --ignore-pattern scripts/run-jest.cjs",
     "db:migrate:deploy": "prisma migrate deploy",
     "prisma:generate": "prisma generate",
     "db:seed": "prisma db seed",
-    "test": "node ./scripts/run-jest.cjs --runInBand",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "test": "pnpm prisma:generate && node ./scripts/run-jest.cjs --runInBand",
+    "typecheck": "pnpm prisma:generate && tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "class-transformer": "0.5.1",

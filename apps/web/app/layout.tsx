@@ -15,8 +15,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const user = await getSessionUser();
-  const boards = await getPublicBoards();
+  const [userResult, boardsResult] = await Promise.allSettled([
+    getSessionUser(),
+    getPublicBoards(),
+  ]);
+
+  const user = userResult.status === 'fulfilled' ? userResult.value : null;
+  const boards = boardsResult.status === 'fulfilled' ? boardsResult.value : { items: [] };
   const canAccessAdmin = user ? hasAdminConsoleAccess(user.permissions) : false;
 
   return (
