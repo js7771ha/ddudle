@@ -1,10 +1,17 @@
 import Link from 'next/link';
+import { buildMobilePostSeo } from '../../../../lib/seo/build-post-seo';
 
 type PostPageProps = {
   params: Promise<{
     id: string;
   }>;
 };
+
+export async function generateMetadata({ params }: PostPageProps) {
+  const { id } = await params;
+
+  return buildMobilePostSeo(id, '게시글');
+}
 
 export default async function PostPage({ params }: PostPageProps) {
   const { id } = await params;
