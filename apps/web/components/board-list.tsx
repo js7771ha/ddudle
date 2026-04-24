@@ -11,18 +11,20 @@ export function BoardList({ boards }: BoardListProps) {
   }
 
   return (
-    <section aria-labelledby="public-boards-heading">
-      <h2 id="public-boards-heading">공개 게시판</h2>
-      <ul>
+    <div className="sidebar-widget">
+      <ul className="post-list">
         {boards.map((board) => (
-          <li key={board.slug}>
-            <Link href={`/boards/${board.slug}`}>{board.name}</Link>
-            <div>표시 방식: {identityModeLabel[board.identityMode]}</div>
-            <div>작성 권한: {writeRuleLabel[board.writeRule]}</div>
+          <li key={board.slug} className="post-item">
+            <Link href={`/boards/${board.slug}`} style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
+              {board.name}
+            </Link>
+            <div style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem' }}>
+              표시: {identityModeLabel[board.identityMode]} | 권한: {writeRuleLabel[board.writeRule]}
+            </div>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }
 

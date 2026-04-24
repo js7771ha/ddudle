@@ -8,5 +8,9 @@ export function AdSlot({ enabled, slotId }: AdSlotProps) {
     return null;
   }
 
-  return <div data-slot-id={slotId}>AdSense Slot: {slotId}</div>;
+  return (
+    <div className="ad-banner" data-slot-id={slotId}>
+      <span>Google AdSense ({slotId})</span>
+    </div>
+  );
 }
