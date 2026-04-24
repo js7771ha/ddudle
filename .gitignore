@@ -8,6 +8,7 @@ coverage
 .env
 .env.local
 .omx
+.worktrees
 .superpowers
 test-results
 playwright-report
