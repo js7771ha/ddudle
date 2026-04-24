@@ -2,19 +2,29 @@ services:
   nginx:
     image: nginx:1.27-alpine
     depends_on:
-      - web
+      - frontend-pc
+      - frontend-mobile
       - api
     ports:
       - "8020:80"
     volumes:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
 
-  web:
+  frontend-pc:
     build:
       context: .
-      dockerfile: apps/web/Dockerfile
+      dockerfile: apps/frontend-pc/Dockerfile
     env_file:
-      - .env.example
+      - apps/frontend-pc/.env.example
+    expose:
+      - "3000"
+
+  frontend-mobile:
+    build:
+      context: .
+      dockerfile: apps/frontend-mobile/Dockerfile
+    env_file:
+      - apps/frontend-mobile/.env.example
     expose:
       - "3000"
 
