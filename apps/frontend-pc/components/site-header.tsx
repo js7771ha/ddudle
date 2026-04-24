@@ -97,70 +97,76 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
         </nav>
       </div>
 
+      <div
+        style={{
+          width: '100%',
+          borderTop: '1px solid rgba(255,255,255,0.18)',
+          background: 'var(--primary)',
+        }}
+      >
         <div
           style={{
             maxWidth: '1600px',
             margin: '0 auto',
             padding: '0 24px',
-          borderTop: '1px solid rgba(255,255,255,0.18)',
-          background: 'var(--primary)',
-        }}
-      >
-        <nav
-          aria-label="상단 게시판 네비게이션"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '10px',
-            overflowX: 'auto',
-            whiteSpace: 'nowrap',
-            minHeight: '52px',
           }}
         >
-          <SwitchToMobileButton />
-          <Link
-            href="/"
+          <nav
+            aria-label="상단 게시판 네비게이션"
             style={{
-              fontSize: '13px',
-              fontWeight: 800,
-              color: 'var(--primary)',
-              padding: '8px 12px',
-              borderRadius: '999px',
-              backgroundColor: 'rgba(255,255,255,0.95)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              overflowX: 'auto',
+              whiteSpace: 'nowrap',
+              minHeight: '52px',
             }}
           >
-            전체 게시판
-          </Link>
-          {boards.map((board) => (
+            <SwitchToMobileButton />
             <Link
-              key={board.slug}
-              href={`/boards/${board.slug}`}
+              href="/"
               style={{
                 fontSize: '13px',
-                fontWeight: 600,
-                color: '#ffffff',
-                padding: '8px 10px',
+                fontWeight: 800,
+                color: 'var(--primary)',
+                padding: '8px 12px',
                 borderRadius: '999px',
+                backgroundColor: 'rgba(255,255,255,0.95)',
               }}
             >
-              {board.name}
+              전체 게시판
             </Link>
-          ))}
-          <span
-            style={{
-              width: '1px',
-              alignSelf: 'stretch',
-              background: 'rgba(255,255,255,0.28)',
-              margin: '8px 4px',
-            }}
-          />
-          <Link href="/search" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-            통합 검색
-          </Link>
-          <Link href="/mypage" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-            마이페이지
-          </Link>
-        </nav>
+            {boards.map((board) => (
+              <Link
+                key={board.slug}
+                href={`/boards/${board.slug}`}
+                style={{
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  padding: '8px 10px',
+                  borderRadius: '999px',
+                }}
+              >
+                {board.name}
+              </Link>
+            ))}
+            <span
+              style={{
+                width: '1px',
+                alignSelf: 'stretch',
+                background: 'rgba(255,255,255,0.28)',
+                margin: '8px 4px',
+              }}
+            />
+            <Link href="/search" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
+              통합 검색
+            </Link>
+            <Link href="/mypage" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
+              마이페이지
+            </Link>
+          </nav>
+        </div>
       </div>
     </header>
   );
