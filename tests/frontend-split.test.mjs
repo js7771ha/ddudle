@@ -16,6 +16,9 @@ test('루트 스크립트가 PC와 모바일 앱을 각각 제어한다', () => 
   assert.equal(pkg.scripts['dev:mobile'], 'pnpm --filter @ddudle/frontend-mobile dev');
   assert.equal(pkg.scripts['build:pc'], 'pnpm --filter @ddudle/frontend-pc build');
   assert.equal(pkg.scripts['build:mobile'], 'pnpm --filter @ddudle/frontend-mobile build');
+  assert.equal(pkg.scripts['test:pc'], 'pnpm --filter @ddudle/frontend-pc test');
+  assert.equal(pkg.scripts['test:mobile'], 'pnpm --filter @ddudle/frontend-mobile test');
+  assert.equal(pkg.scripts.test, 'pnpm --filter @ddudle/api test && pnpm test:pc && pnpm test:mobile');
 });
 
 test('도커 컴포즈가 pc/mobile 서비스를 따로 노출한다', () => {
@@ -31,6 +34,8 @@ test('Nginx가 www와 m 도메인을 각각 다른 업스트림으로 프록시�
 
   assert.match(nginx, /server_name www\.example\.com/);
   assert.match(nginx, /server_name m\.example\.com/);
-  assert.match(nginx, /proxy_pass http:\/\/frontend_pc:3000/);
-  assert.match(nginx, /proxy_pass http:\/\/frontend_mobile:3000/);
+  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend_pc:3000;$/m);
+  assert.match(nginx, /^\s*proxy_pass http:\/\/frontend_mobile:3000;$/m);
+  assert.doesNotMatch(nginx, /^\s*#\s*proxy_pass http:\/\/frontend_pc:3000;$/m);
+  assert.doesNotMatch(nginx, /^\s*#\s*proxy_pass http:\/\/frontend_mobile:3000;$/m);
 });
