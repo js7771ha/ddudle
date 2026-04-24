@@ -13,7 +13,7 @@
     "test:pc": "pnpm --filter @ddudle/frontend-pc test",
     "test:mobile": "pnpm --filter @ddudle/frontend-mobile test",
     "test": "pnpm --filter @ddudle/api test && pnpm test:pc && pnpm test:mobile",
-    "test:e2e": "pnpm --filter @ddudle/web test:e2e",
+    "test:e2e": "pnpm --filter @ddudle/frontend-pc test:e2e",
     "verify:runtime": "pnpm --filter @ddudle/api test -- infra-config.spec.ts --runInBand && docker compose config",
     "typecheck": "pnpm -r typecheck",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e && pnpm verify:runtime"

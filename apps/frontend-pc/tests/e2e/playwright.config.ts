@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const webPort = 3000;
+const pcPort = 3000;
 const mockApiPort = 3101;
 
 export default defineConfig({
@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 45_000,
   fullyParallel: false,
   use: {
-    baseURL: `http://127.0.0.1:${webPort}`,
+    baseURL: `http://127.0.0.1:${pcPort}`,
     trace: 'retain-on-failure',
   },
   webServer: [
@@ -21,7 +21,7 @@ export default defineConfig({
     {
       command: 'pnpm run serve:e2e',
       cwd: `${__dirname}/../..`,
-      port: webPort,
+      port: pcPort,
       reuseExistingServer: false,
       timeout: 180_000,
       env: {

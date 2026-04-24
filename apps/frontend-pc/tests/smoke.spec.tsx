@@ -16,7 +16,7 @@ vi.mock('../lib/auth', async (importOriginal) => {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-describe('web workspace', () => {
+describe('frontend-pc workspace', () => {
   it('renders the real app shell with the home page content', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
     vi.mocked(getSessionUser).mockResolvedValue(null);
@@ -44,6 +44,7 @@ describe('web workspace', () => {
 
     expect(metadata.title).toBe('떠들 (ddudle) - 검증 회원 기반 커뮤니티');
     expect(html).toContain('lang="ko"');
+    expect(html).toContain('data-platform="pc"');
     expect(html).toContain('떠들 beta');
     expect(html).toContain('커뮤니티 홈');
   });

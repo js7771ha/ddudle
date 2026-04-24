@@ -19,7 +19,7 @@ vi.mock('../lib/auth', async (importOriginal) => {
 
 const fetchMock = vi.fn<typeof fetch>();
 
-describe('public SSR pages', () => {
+describe('frontend-pc public SSR pages', () => {
   const getSessionUserMock = vi.mocked(getSessionUser);
 
   beforeEach(() => {
@@ -58,6 +58,7 @@ describe('public SSR pages', () => {
     );
 
     expect(html).toContain('떠들');
+    expect(html).toContain('data-platform="pc"');
     expect(html).toContain('/boards/free');
     expect(html).toContain('자유 게시판');
     expect(html).toContain('검증 회원 작성');
@@ -177,7 +178,9 @@ describe('public SSR pages', () => {
   });
 
   it('does not expose login or register links before those routes exist', () => {
-    const html = renderToStaticMarkup(createElement(SiteHeader, { boards: [], canAccessAdmin: false }));
+    const html = renderToStaticMarkup(
+      createElement(SiteHeader, { boards: [], canAccessAdmin: false }),
+    );
 
     expect(html).toContain('홈');
     expect(html).not.toContain('/login');
@@ -185,7 +188,9 @@ describe('public SSR pages', () => {
   });
 
   it('turns a 404 board fetch into route-level notFound behavior', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'missing' }, { ok: false, status: 404 }));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ message: 'missing' }, { ok: false, status: 404 }),
+    );
 
     await expect(
       BoardPage({
@@ -197,7 +202,9 @@ describe('public SSR pages', () => {
   });
 
   it('turns a 404 post fetch into route-level notFound behavior', async () => {
-    fetchMock.mockResolvedValueOnce(jsonResponse({ message: 'missing' }, { ok: false, status: 404 }));
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ message: 'missing' }, { ok: false, status: 404 }),
+    );
 
     await expect(
       PostPage({

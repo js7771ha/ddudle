@@ -12,6 +12,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: '떠들 (ddudle) - 검증 회원 기반 커뮤니티',
   description: '디시인사이드 스타일의 고밀도 레이아웃과 현대적인 UX가 결합된 커뮤니티 플랫폼 떠들입니다.',
+  applicationName: 'ddudle-pc',
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -34,7 +35,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           strategy="afterInteractive"
         />
       </head>
-      <body>
+      <body data-platform="pc">
         <SiteHeader boards={boards.items} canAccessAdmin={canAccessAdmin} />
         
         {/* 글로벌 상단 광고 */}

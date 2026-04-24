@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AdBanner } from '../../../components/ad-banner';
 import { PostList } from '../../../components/post-list';
 import { ApiRequestError, getPublicBoardPage } from '../../../lib/api';
 
