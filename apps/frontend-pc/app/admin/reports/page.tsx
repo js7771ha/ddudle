@@ -29,6 +29,7 @@ export default async function AdminReportsPage() {
         title="접수된 신고"
         description="신고 대상, 상태, 접수 시각을 한 화면에서 빠르게 스캔할 수 있게 정리합니다."
       >
+        <div data-report-queue-summary="true" style={{ display: 'none' }} />
         <ReportTable
           rows={response.items}
           emptyMessage="열린 신고가 없습니다."

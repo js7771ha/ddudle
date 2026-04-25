@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminHomePage from '../app/admin/page';
 import AdminAdsPage from '../app/admin/ads/page';
 import AdminBoardsPage from '../app/admin/boards/page';
+import AdminMembersPage from '../app/admin/members/page';
 import AdminReportsPage from '../app/admin/reports/page';
+import { ReportTable } from '../components/admin/report-table';
 import { getSessionUser } from '../lib/auth';
 
 const { cookiesMock, fetchMock } = vi.hoisted(() => ({
@@ -90,11 +92,56 @@ describe('admin SSR pages', () => {
 
     expect(html).toContain('data-admin-page-header');
     expect(html).toContain('data-admin-section');
+    expect(html).toContain('data-report-queue-summary');
+    expect(html).toContain('data-report-table');
+    expect(html).toContain('data-report-status-badge');
+    expect(html).toContain('data-admin-badge');
     expect(html).toContain('신고 검토');
     expect(html).toContain('POST');
     expect(html).toContain('post-1');
     expect(html).toContain('spam');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/reports', {
+      cache: 'no-store',
+      headers: {
+        cookie: 'ddudle_session=opaque-session',
+      },
+    });
+  });
+
+  it('renders the members page with shared admin sections and status badges', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['member.manage'],
+    });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          {
+            id: 'user-1',
+            nickname: 'member',
+            email: 'member@example.com',
+            status: 'ACTIVE',
+            permissions: ['board.manage'],
+          },
+        ],
+      }),
+    );
+
+    const html = renderToStaticMarkup(await AdminMembersPage());
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
+    expect(html).toContain('data-member-table');
+    expect(html).toContain('data-member-status-badge');
+    expect(html).toContain('data-admin-badge');
+    expect(html).toContain('회원 관리');
+    expect(html).toContain('member@example.com');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/members', {
       cache: 'no-store',
       headers: {
         cookie: 'ddudle_session=opaque-session',
@@ -164,6 +211,16 @@ describe('admin SSR pages', () => {
     expect(html).toContain('광고 정책');
     expect(html).toContain('게시판 관리로 이동');
     expect(html).toContain('href="/admin/boards"');
+  });
+
+  it('renders a styled empty state for report queues with no open reports', () => {
+    const html = renderToStaticMarkup(
+      <ReportTable rows={[]} emptyMessage="열린 신고가 없습니다." />,
+    );
+
+    expect(html).toContain('data-report-empty-state');
+    expect(html).toContain('data-report-empty-caption');
+    expect(html).toContain('열린 신고가 없습니다.');
   });
 });
 
