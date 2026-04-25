@@ -2,6 +2,16 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { SwitchToMobileButton } from './layout/switch-to-mobile-button';
 
+const pageFrameMaxWidth = '1648px';
+const pageHorizontalPadding = '24px';
+const navFrameStyle = {
+  width: '100%',
+  maxWidth: pageFrameMaxWidth,
+  margin: '0 auto',
+  padding: `0 ${pageHorizontalPadding}`,
+  boxSizing: 'border-box',
+} satisfies React.CSSProperties;
+
 type SiteHeaderProps = {
   boards: { slug: string; name: string }[];
   canAccessAdmin: boolean;
@@ -18,9 +28,11 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
       boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
     }}>
       <div className="header-inner" style={{ 
-        maxWidth: '1600px', 
+        width: '100%',
+        maxWidth: pageFrameMaxWidth, 
         margin: '0 auto', 
-        padding: '0 24px', 
+        padding: `0 ${pageHorizontalPadding}`,
+        boxSizing: 'border-box',
         height: '72px', 
         display: 'flex', 
         alignItems: 'center', 
@@ -99,73 +111,79 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
 
       <div
         style={{
-          width: '100%',
+          position: 'relative',
+          left: '50%',
+          width: '100vw',
+          minWidth: '320px',
+          marginLeft: '-50vw',
           borderTop: '1px solid rgba(255,255,255,0.18)',
           background: 'var(--primary)',
         }}
       >
         <div
           style={{
-            maxWidth: '1600px',
-            margin: '0 auto',
-            padding: '0 24px',
+            width: '100%',
+            minWidth: '320px',
           }}
         >
-          <nav
-            aria-label="상단 게시판 네비게이션"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              overflowX: 'auto',
-              whiteSpace: 'nowrap',
-              minHeight: '52px',
-            }}
-          >
-            <SwitchToMobileButton />
-            <Link
-              href="/"
+          <div style={navFrameStyle}>
+            <nav
+              aria-label="상단 게시판 네비게이션"
               style={{
-                fontSize: '13px',
-                fontWeight: 800,
-                color: 'var(--primary)',
-                padding: '8px 12px',
-                borderRadius: '999px',
-                backgroundColor: 'rgba(255,255,255,0.95)',
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '10px',
+                overflowX: 'auto',
+                whiteSpace: 'nowrap',
+                minHeight: '52px',
               }}
             >
-              전체 게시판
-            </Link>
-            {boards.map((board) => (
+              <SwitchToMobileButton />
               <Link
-                key={board.slug}
-                href={`/boards/${board.slug}`}
+                href="/"
                 style={{
                   fontSize: '13px',
-                  fontWeight: 600,
-                  color: '#ffffff',
-                  padding: '8px 10px',
+                  fontWeight: 800,
+                  color: 'var(--primary)',
+                  padding: '8px 12px',
                   borderRadius: '999px',
+                  backgroundColor: 'rgba(255,255,255,0.95)',
                 }}
               >
-                {board.name}
+                전체 게시판
               </Link>
-            ))}
-            <span
-              style={{
-                width: '1px',
-                alignSelf: 'stretch',
-                background: 'rgba(255,255,255,0.28)',
-                margin: '8px 4px',
-              }}
-            />
-            <Link href="/search" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-              통합 검색
-            </Link>
-            <Link href="/mypage" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-              마이페이지
-            </Link>
-          </nav>
+              {boards.map((board) => (
+                <Link
+                  key={board.slug}
+                  href={`/boards/${board.slug}`}
+                  style={{
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    color: '#ffffff',
+                    padding: '8px 10px',
+                    borderRadius: '999px',
+                  }}
+                >
+                  {board.name}
+                </Link>
+              ))}
+              <span
+                style={{
+                  width: '1px',
+                  alignSelf: 'stretch',
+                  background: 'rgba(255,255,255,0.28)',
+                  margin: '8px 4px',
+                }}
+              />
+              <Link href="/search" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
+                통합 검색
+              </Link>
+              <Link href="/mypage" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
+                마이페이지
+              </Link>
+            </nav>
+          </div>
         </div>
       </div>
     </header>
