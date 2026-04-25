@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AdminHomePage from '../app/admin/page';
 import AdminReportsPage from '../app/admin/reports/page';
 import { getSessionUser } from '../lib/auth';
 
@@ -38,6 +39,24 @@ describe('admin SSR pages', () => {
     vi.unstubAllGlobals();
     delete process.env.NEXT_PUBLIC_API_BASE_URL;
     delete process.env.INTERNAL_API_BASE_URL;
+  });
+
+  it('renders the admin home dashboard with summary cards and quick entry links', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['board.manage', 'moderation.manage'],
+    });
+
+    const html = renderToStaticMarkup(await AdminHomePage());
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('권한 있는 모듈 수');
+    expect(html).toContain('시스템 상태');
+    expect(html).toContain('대기 중인 신고');
+    expect(html).toContain('게시판 관리');
+    expect(html).toContain('신고 검토');
   });
 
   it('renders the admin reports page from the live reports API response', async () => {

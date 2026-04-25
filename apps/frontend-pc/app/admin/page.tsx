@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AdminPageHeader } from '../../components/admin/admin-page-header';
+import { AdminSection } from '../../components/admin/admin-section';
+import { AdminStatCard } from '../../components/admin/admin-stat-card';
 import { getVisibleAdminNavItems, hasAdminConsoleAccess } from '../../components/admin/admin-nav';
 import { getSessionUser } from '../../lib/auth';
 
@@ -15,41 +18,43 @@ export default async function AdminHomePage() {
   const navItems = getVisibleAdminNavItems(user.permissions);
 
   return (
-    <main>
-      <header>
-        <h1>운영 콘솔</h1>
-        <p>시스템 관리 및 콘텐츠 중재를 위한 공간입니다.</p>
-      </header>
+    <main style={{ display: 'grid', gap: '24px' }}>
+      <AdminPageHeader
+        eyebrow="운영"
+        title="운영 콘솔"
+        description="권한이 있는 모듈만 표시되며, 운영 현황과 빠른 진입점을 한 번에 확인할 수 있습니다."
+      />
 
-      <section>
-        <h2>운영 권한 요약</h2>
-        <p>현재 계정에 허용된 운영 모듈만 표시합니다.</p>
-        <div className="sidebar-widget" style={{ maxWidth: '600px' }}>
-          <ul style={{ listStyle: 'none', padding: 0 }}>
-            {navItems.map((item) => (
-              <li key={item.href} style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--border)' }}>
-                <Link href={item.href} style={{ fontSize: '1.125rem', fontWeight: 500 }}>
-                  {item.label} &rarr;
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '16px' }}>
+        <AdminStatCard label="권한 있는 모듈 수" value={`${navItems.length}`} />
+        <AdminStatCard label="시스템 상태" value="정상" tone="success" />
+        <AdminStatCard label="대기 중인 신고" value="0건" tone="warning" />
       </section>
 
-      <section style={{ marginTop: '2rem' }}>
-        <h2>관리 시스템 현황</h2>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-          <div className="sidebar-widget">
-            <h3>서버 상태</h3>
-            <p style={{ color: 'green' }}>● 정상</p>
-          </div>
-          <div className="sidebar-widget">
-            <h3>대기 중인 신고</h3>
-            <p>0건</p>
-          </div>
+      <AdminSection title="빠른 진입" description="지금 접근 가능한 운영 모듈입니다.">
+        <div style={{ display: 'grid', gap: '12px' }}>
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '16px 18px',
+                borderRadius: '16px',
+                background: '#f8fafc',
+                color: '#0f172a',
+                textDecoration: 'none',
+                fontWeight: 700,
+              }}
+            >
+              <span>{item.label}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          ))}
         </div>
-      </section>
+      </AdminSection>
     </main>
   );
 }
