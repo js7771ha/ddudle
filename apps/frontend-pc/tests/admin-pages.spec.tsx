@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AdminHomePage from '../app/admin/page';
+import AdminAdsPage from '../app/admin/ads/page';
+import AdminBoardsPage from '../app/admin/boards/page';
 import AdminReportsPage from '../app/admin/reports/page';
 import { getSessionUser } from '../lib/auth';
 
@@ -98,6 +100,70 @@ describe('admin SSR pages', () => {
         cookie: 'ddudle_session=opaque-session',
       },
     });
+  });
+
+  it('renders the boards page with shared admin sections and board policy panels', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['board.manage'],
+    });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          {
+            id: 'board-1',
+            slug: 'free',
+            name: '자유 게시판',
+            isActive: true,
+            sortOrder: 1,
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: true,
+            showListMiddleAd: false,
+            showBottomAd: true,
+          },
+        ],
+      }),
+    );
+
+    const html = renderToStaticMarkup(await AdminBoardsPage());
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
+    expect(html).toContain('data-board-policy-panel');
+    expect(html).toContain('data-board-policy-table-wrap');
+    expect(html).toContain('data-board-policy-form');
+    expect(html).toContain('게시판 관리');
+    expect(html).toContain('자유 게시판');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
+      cache: 'no-store',
+      headers: {
+        cookie: 'ddudle_session=opaque-session',
+      },
+    });
+  });
+
+  it('renders the ads page with shared admin page header and follow-up section', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['ads.manage'],
+    });
+
+    const html = renderToStaticMarkup(await AdminAdsPage());
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
+    expect(html).toContain('광고 정책');
+    expect(html).toContain('게시판 관리로 이동');
+    expect(html).toContain('href="/admin/boards"');
   });
 });
 
