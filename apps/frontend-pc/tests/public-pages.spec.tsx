@@ -67,6 +67,22 @@ describe('frontend-pc public SSR pages', () => {
     });
   });
 
+  it('does not include admin chrome hiding rules on the public home shell', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        items: [],
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: await HomePageContent() }),
+    );
+
+    expect(html).not.toContain('#global-top-leaderboard-shell {');
+    expect(html).not.toContain('.sidebar-right { display: none');
+    expect(html).not.toContain('.app-container {');
+  });
+
   it('renders the board page with public posts and enabled ad slots', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
