@@ -87,6 +87,22 @@ describe('admin nav', () => {
     expect(fetchAdminJsonMock).not.toHaveBeenCalled();
     expect(notFoundMock).toHaveBeenCalledTimes(1);
   });
+
+  it('renders admin shell SSR markers from the admin layout', async () => {
+    getSessionUserMock.mockResolvedValueOnce(createSessionUser({
+      permissions: ['board.manage'],
+    }));
+
+    const html = renderToStaticMarkup(
+      await AdminLayout({
+        children: createElement('div', undefined, 'admin body'),
+      }),
+    );
+
+    expect(html).toContain('data-admin-shell');
+    expect(html).toContain('data-admin-sidebar');
+    expect(html).toContain('data-admin-content');
+  });
 });
 
 function createSessionUser(overrides: Partial<SessionUser> = {}): SessionUser {

@@ -67,6 +67,8 @@ describe('admin SSR pages', () => {
 
     const html = renderToStaticMarkup(await AdminReportsPage());
 
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
     expect(html).toContain('신고 검토');
     expect(html).toContain('POST');
     expect(html).toContain('post-1');
