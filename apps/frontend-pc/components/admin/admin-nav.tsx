@@ -26,17 +26,70 @@ export function getVisibleAdminNavItems(permissions: string[]) {
   return adminNavItems.filter((item) => hasAdminPermission(permissions, item.permission));
 }
 
-export function AdminNav({ permissions }: { permissions: string[] }) {
+type AdminNavProps = {
+  permissions: string[];
+  currentPath?: string;
+};
+
+function isAdminNavItemActive(itemHref: string, currentPath?: string) {
+  if (!currentPath) {
+    return false;
+  }
+
+  return currentPath === itemHref || currentPath.startsWith(`${itemHref}/`);
+}
+
+export function AdminNav({ permissions, currentPath }: AdminNavProps) {
   const items = getVisibleAdminNavItems(permissions);
 
   return (
-    <nav aria-label="운영 메뉴">
-      <ul>
-        {items.map((item) => (
-          <li key={item.href}>
-            <Link href={item.href}>{item.label}</Link>
-          </li>
-        ))}
+    <nav
+      aria-label="운영 메뉴"
+      data-admin-nav=""
+      style={{
+        display: 'grid',
+        gap: '0.5rem',
+      }}
+    >
+      <ul
+        style={{
+          listStyle: 'none',
+          margin: 0,
+          padding: 0,
+          display: 'grid',
+          gap: '0.5rem',
+        }}
+      >
+        {items.map((item) => {
+          const isActive = isAdminNavItemActive(item.href, currentPath);
+
+          return (
+            <li
+              key={item.href}
+              data-admin-nav-item-active={isActive ? 'true' : undefined}
+            >
+              <Link
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  minHeight: '2.75rem',
+                  padding: '0.875rem 1rem',
+                  borderRadius: '0.875rem',
+                  border: isActive ? '1px solid rgba(79, 70, 229, 0.18)' : '1px solid transparent',
+                  background: isActive ? 'var(--primary-bg)' : 'transparent',
+                  color: isActive ? 'var(--primary)' : 'var(--text-primary)',
+                  fontSize: '0.95rem',
+                  fontWeight: isActive ? 700 : 600,
+                  boxShadow: isActive ? '0 10px 24px rgba(79, 70, 229, 0.10)' : 'none',
+                }}
+              >
+                {item.label}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );

@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '../lib/auth';
 import { AdminNav } from '../components/admin/admin-nav';
+import { AdminShell } from '../components/admin/admin-shell';
 import AdminLayout from '../app/admin/layout';
 import AdminBoardsPage from '../app/admin/boards/page';
 import { getSessionUser } from '../lib/auth';
@@ -43,9 +44,12 @@ describe('admin nav', () => {
     const html = renderToStaticMarkup(
       createElement(AdminNav, {
         permissions: ['board.manage'],
+        currentPath: '/admin/boards',
       }),
     );
 
+    expect(html).toContain('data-admin-nav');
+    expect(html).toContain('data-admin-nav-item-active');
     expect(html).toContain('게시판 관리');
     expect(html).not.toContain('회원 관리');
     expect(html).not.toContain('신고 검토');
@@ -56,6 +60,7 @@ describe('admin nav', () => {
     const html = renderToStaticMarkup(
       createElement(AdminNav, {
         permissions: ['member.manage', 'moderation.manage', 'ads.manage'],
+        currentPath: '/admin/reports',
       }),
     );
 
@@ -63,6 +68,26 @@ describe('admin nav', () => {
     expect(html).toContain('회원 관리');
     expect(html).toContain('신고 검토');
     expect(html).toContain('광고 정책');
+    expect(html.match(/data-admin-nav-item-active/g)).toHaveLength(1);
+    expect(html).toMatch(/data-admin-nav-item-active="true"[^>]*>.*href="\/admin\/reports"/);
+    expect(html).toContain('aria-current="page"');
+  });
+
+  it('renders the admin shell frame markers around the nav and content canvas', () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminShell, {
+        permissions: ['board.manage', 'member.manage'],
+        currentPath: '/admin/members',
+        children: createElement('div', undefined, 'admin body'),
+      }),
+    );
+
+    expect(html).toContain('data-admin-shell');
+    expect(html).toContain('data-admin-sidebar');
+    expect(html).toContain('data-admin-content');
+    expect(html).toContain('data-admin-nav');
+    expect(html).toMatch(/data-admin-nav-item-active="true"[^>]*>.*href="\/admin\/members"/);
+    expect(html).toContain('admin body');
   });
 
   it('sends anonymous visitors to notFound from the admin layout', async () => {
@@ -86,6 +111,22 @@ describe('admin nav', () => {
 
     expect(fetchAdminJsonMock).not.toHaveBeenCalled();
     expect(notFoundMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders admin shell SSR markers from the admin layout', async () => {
+    getSessionUserMock.mockResolvedValueOnce(createSessionUser({
+      permissions: ['board.manage'],
+    }));
+
+    const html = renderToStaticMarkup(
+      await AdminLayout({
+        children: createElement('div', undefined, 'admin body'),
+      }),
+    );
+
+    expect(html).toContain('data-admin-shell');
+    expect(html).toContain('data-admin-sidebar');
+    expect(html).toContain('data-admin-content');
   });
 });
 
