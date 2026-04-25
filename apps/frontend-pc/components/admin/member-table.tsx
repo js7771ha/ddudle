@@ -17,11 +17,10 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
   const [isPending, startTransition] = useTransition();
 
   return (
-    <div style={{ display: 'grid', gap: '16px' }}>
-      {notice ? <p style={{ margin: 0, color: '#166534', fontWeight: 700 }}>{notice}</p> : null}
-      {error ? <p style={{ margin: 0, color: '#b91c1c', fontWeight: 700 }}>{error}</p> : null}
+    <div data-member-table="true" style={{ display: 'grid', gap: '14px' }}>
+      {notice ? <p style={noticeStyle}>{notice}</p> : null}
+      {error ? <p style={errorStyle}>{error}</p> : null}
       <div
-        data-member-table="true"
         style={{
           overflowX: 'auto',
           borderRadius: '18px',
@@ -32,38 +31,36 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '920px' }}>
           <thead style={{ background: '#f8fafc' }}>
             <tr>
-              <th style={tableHeadCellStyle}>닉네임</th>
+              <th style={tableHeadCellStyle}>회원</th>
               <th style={tableHeadCellStyle}>이메일</th>
               <th style={tableHeadCellStyle}>상태</th>
-              <th style={tableHeadCellStyle}>권한</th>
-              <th style={tableHeadCellStyle}>저장</th>
+              <th style={tableHeadCellStyle}>운영 권한</th>
+              <th style={tableHeadCellStyle}>저장 상태</th>
             </tr>
           </thead>
           <tbody>
             {members.map((member) => (
               <tr key={member.id} style={{ borderTop: '1px solid rgba(15, 23, 42, 0.08)' }}>
-                <td style={cellStyle}>{member.nickname}</td>
-                <td style={cellStyle}>{member.email}</td>
-                <td style={cellStyle}>
+                <td style={tableCellStyle}>
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <strong style={{ fontSize: '14px', color: '#0f172a' }}>{member.nickname}</strong>
+                    <span style={subtleMetaStyle}>ID {member.id}</span>
+                  </div>
+                </td>
+                <td style={tableCellStyle}>
+                  <div style={{ display: 'grid', gap: '4px' }}>
+                    <span style={{ fontSize: '14px', color: '#0f172a' }}>{member.email}</span>
+                    <span style={subtleMetaStyle}>
+                      {member.emailVerifiedAt ? '이메일 인증 완료' : '이메일 인증 대기'}
+                    </span>
+                  </div>
+                </td>
+                <td style={tableCellStyle}>
                   <div style={{ display: 'grid', gap: '10px' }}>
-                    <AdminBadge
-                      label={
-                        member.status === 'ACTIVE'
-                          ? '활동 중'
-                          : member.status === 'SUSPENDED'
-                            ? '정지'
-                            : '인증 대기'
-                      }
-                      tone={
-                        member.status === 'ACTIVE'
-                          ? 'success'
-                          : member.status === 'SUSPENDED'
-                            ? 'danger'
-                            : 'warning'
-                      }
-                    />
-                    <span data-member-status-badge="true" style={{ display: 'none' }} />
-                    <label>
+                    <div data-member-status-badge="true">
+                      <AdminBadge {...getMemberStatusBadge(member.status)} />
+                    </div>
+                    <label style={{ display: 'grid', gap: '6px' }}>
                       <span className="sr-only">{member.nickname} 상태</span>
                       <select
                         defaultValue={member.status}
@@ -102,11 +99,21 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
                     </label>
                   </div>
                 </td>
-                <td style={cellStyle}>
-                  {member.permissions.length > 0 ? member.permissions.join(', ') : '권한 없음'}
+                <td style={tableCellStyle}>
+                  {member.permissions.length > 0 ? (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {member.permissions.map((permission) => (
+                        <span key={permission} style={permissionPillStyle}>{permission}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span style={subtleMetaStyle}>권한 없음</span>
+                  )}
                 </td>
-                <td style={cellStyle}>
-                  {isPending && pendingMemberId === member.id ? '저장 중...' : '자동 저장'}
+                <td style={tableCellStyle}>
+                  <span style={subtleMetaStyle}>
+                    {isPending && pendingMemberId === member.id ? '저장 중...' : '자동 저장'}
+                  </span>
                 </td>
               </tr>
             ))}
@@ -117,6 +124,38 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
   );
 }
 
+function getMemberStatusBadge(status: MemberStatus) {
+  if (status === 'ACTIVE') {
+    return { label: '활동 중', tone: 'success' as const };
+  }
+
+  if (status === 'SUSPENDED') {
+    return { label: '정지', tone: 'danger' as const };
+  }
+
+  return { label: '인증 대기', tone: 'warning' as const };
+}
+
+const noticeStyle = {
+  margin: 0,
+  padding: '12px 14px',
+  borderRadius: '14px',
+  background: '#ecfdf5',
+  color: '#166534',
+  fontWeight: 700,
+  fontSize: '13px',
+};
+
+const errorStyle = {
+  margin: 0,
+  padding: '12px 14px',
+  borderRadius: '14px',
+  background: '#fef2f2',
+  color: '#b91c1c',
+  fontWeight: 700,
+  fontSize: '13px',
+};
+
 const tableHeadCellStyle = {
   padding: '14px 16px',
   textAlign: 'left' as const,
@@ -125,9 +164,26 @@ const tableHeadCellStyle = {
   color: '#475467',
 };
 
-const cellStyle = {
-  padding: '16px',
+const tableCellStyle = {
+  padding: '14px 16px',
   verticalAlign: 'top' as const,
+};
+
+const subtleMetaStyle = {
+  fontSize: '12px',
+  color: '#667085',
+};
+
+const permissionPillStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '4px 8px',
+  borderRadius: '999px',
+  background: '#f8fafc',
+  border: '1px solid rgba(15, 23, 42, 0.08)',
+  fontSize: '12px',
+  fontWeight: 700,
+  color: '#334155',
 };
 
 const selectStyle = {

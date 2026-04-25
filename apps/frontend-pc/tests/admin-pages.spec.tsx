@@ -97,7 +97,7 @@ describe('admin SSR pages', () => {
     expect(html).toContain('data-report-status-badge');
     expect(html).toContain('data-admin-badge');
     expect(html).toContain('신고 검토');
-    expect(html).toContain('POST');
+    expect(html).toContain('게시글');
     expect(html).toContain('post-1');
     expect(html).toContain('spam');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/reports', {
