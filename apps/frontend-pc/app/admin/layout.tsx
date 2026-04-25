@@ -10,6 +10,21 @@ type AdminLayoutProps = {
   children: ReactNode;
 };
 
+const adminChromePolicy = `
+  #global-top-leaderboard-shell {
+    display: none !important;
+  }
+
+  .sidebar-right {
+    display: none !important;
+  }
+
+  .app-container {
+    max-width: 1648px !important;
+    grid-template-columns: 1fr !important;
+  }
+`;
+
 export default async function AdminLayout({ children }: AdminLayoutProps) {
   const user = await getSessionUser();
 
@@ -17,5 +32,10 @@ export default async function AdminLayout({ children }: AdminLayoutProps) {
     notFound();
   }
 
-  return <AdminShell permissions={user.permissions}>{children}</AdminShell>;
+  return (
+    <>
+      <style>{adminChromePolicy}</style>
+      <AdminShell permissions={user.permissions}>{children}</AdminShell>
+    </>
+  );
 }

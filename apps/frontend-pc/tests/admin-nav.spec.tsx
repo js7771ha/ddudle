@@ -128,6 +128,24 @@ describe('admin nav', () => {
     expect(html).toContain('data-admin-sidebar');
     expect(html).toContain('data-admin-content');
   });
+
+  it('관리자 레이아웃이 공개 chrome 숨김 규칙을 주입한다', async () => {
+    getSessionUserMock.mockResolvedValueOnce(createSessionUser({
+      permissions: ['board.manage'],
+    }));
+
+    const html = renderToStaticMarkup(
+      await AdminLayout({
+        children: createElement('div', undefined, 'admin body'),
+      }),
+    );
+
+    expect(html).toContain('#global-top-leaderboard-shell');
+    expect(html).toContain('display: none');
+    expect(html).toContain('.sidebar-right');
+    expect(html).toContain('.app-container');
+    expect(html).toContain('grid-template-columns: 1fr');
+  });
 });
 
 function createSessionUser(overrides: Partial<SessionUser> = {}): SessionUser {
