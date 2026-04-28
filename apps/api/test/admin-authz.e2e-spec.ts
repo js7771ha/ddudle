@@ -91,9 +91,10 @@ describe('admin authorization', () => {
             identityMode: 'REAL_NAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: true,
-            showListMiddleAd: false,
-            showBottomAd: false,
+            boardTopAd: true,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
           },
         },
       },
@@ -120,9 +121,10 @@ describe('admin authorization', () => {
           identityMode: 'REAL_NAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: false,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: false,
         }),
       ]),
     });
@@ -132,7 +134,7 @@ describe('admin authorization', () => {
       .set('Cookie', cookie)
       .send({
         identityMode: IdentityMode.PUBLIC_ANONYMOUS,
-        showListMiddleAd: true,
+        boardListMiddleAd: true,
       });
 
     expect(updateResponse.status).toBe(200);
@@ -140,9 +142,10 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'notices',
         identityMode: 'PUBLIC_ANONYMOUS',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
   });
@@ -159,9 +162,10 @@ describe('admin authorization', () => {
             identityMode: 'NICKNAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: false,
-            showListMiddleAd: true,
-            showBottomAd: false,
+            boardTopAd: false,
+            boardListMiddleAd: true,
+            postTopAd: false,
+            postBottomAd: false,
           },
         },
       },
@@ -186,9 +190,10 @@ describe('admin authorization', () => {
         identityMode: 'NICKNAME',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: false,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
   });
@@ -210,9 +215,10 @@ describe('admin authorization', () => {
         identityMode: IdentityMode.PUBLIC_ANONYMOUS,
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: false,
-        showBottomAd: true,
+        boardTopAd: true,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: true,
       });
 
     expect(response.status).toBe(201);
@@ -225,9 +231,10 @@ describe('admin authorization', () => {
         identityMode: 'PUBLIC_ANONYMOUS',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: false,
-        showBottomAd: true,
+        boardTopAd: true,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
 
@@ -244,9 +251,10 @@ describe('admin authorization', () => {
         sortOrder: 8,
         policy: expect.objectContaining({
           identityMode: 'PUBLIC_ANONYMOUS',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: true,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: true,
         }),
       }),
     );
@@ -278,9 +286,10 @@ describe('admin authorization', () => {
         identityMode: IdentityMode.REAL_NAME,
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       });
 
     expect(response.status).toBe(200);
@@ -293,9 +302,10 @@ describe('admin authorization', () => {
         identityMode: 'REAL_NAME',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
 
@@ -314,9 +324,10 @@ describe('admin authorization', () => {
           identityMode: 'REAL_NAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
-          showTopAd: true,
-          showListMiddleAd: true,
-          showBottomAd: false,
+          boardTopAd: true,
+          boardListMiddleAd: true,
+          postTopAd: false,
+          postBottomAd: false,
         }),
       }),
     );
@@ -382,9 +393,10 @@ describe('admin authorization', () => {
             identityMode: 'PUBLIC_ANONYMOUS',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: false,
-            showListMiddleAd: true,
-            showBottomAd: true,
+            boardTopAd: false,
+            boardListMiddleAd: true,
+            postTopAd: false,
+            postBottomAd: true,
           },
         },
       },
@@ -410,9 +422,10 @@ describe('admin authorization', () => {
         name: 'Board Core Only Renamed',
         sortOrder: 9,
         identityMode: 'PUBLIC_ANONYMOUS',
-        showTopAd: false,
-        showListMiddleAd: true,
-        showBottomAd: true,
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
   });
@@ -429,9 +442,10 @@ describe('admin authorization', () => {
             identityMode: 'NICKNAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: true,
-            showListMiddleAd: false,
-            showBottomAd: false,
+            boardTopAd: true,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
           },
         },
       },
@@ -446,7 +460,7 @@ describe('admin authorization', () => {
       .patch('/admin/boards/board-policy-merge')
       .set('Cookie', cookie)
       .send({
-        showBottomAd: true,
+        postBottomAd: true,
       });
 
     expect(response.status).toBe(200);
@@ -454,9 +468,10 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-policy-merge',
         identityMode: 'NICKNAME',
-        showTopAd: true,
-        showListMiddleAd: false,
-        showBottomAd: true,
+        boardTopAd: true,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
   });
@@ -478,9 +493,10 @@ describe('admin authorization', () => {
         identityMode: IdentityMode.NICKNAME,
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: false,
-        showListMiddleAd: false,
-        showBottomAd: false,
+        boardTopAd: false,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: false,
       });
 
     expect(response.status).toBe(403);
@@ -517,9 +533,10 @@ describe('admin authorization', () => {
         identityMode: IdentityMode.NICKNAME,
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: false,
-        showListMiddleAd: false,
-        showBottomAd: false,
+        boardTopAd: false,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: false,
       });
 
     expect(createResponse.status).toBe(400);
@@ -565,9 +582,10 @@ describe('admin authorization', () => {
         identityMode: IdentityMode.NICKNAME,
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: false,
-        showListMiddleAd: false,
-        showBottomAd: false,
+        boardTopAd: false,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: false,
       });
 
     expect(response.status).toBe(409);

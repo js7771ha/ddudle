@@ -39,11 +39,14 @@ export class CreateBoardDto {
   writeRule!: WriteAccessRule;
 
   @IsBoolean()
-  showTopAd!: boolean;
+  boardTopAd!: boolean;
 
   @IsBoolean()
-  showListMiddleAd!: boolean;
+  boardListMiddleAd!: boolean;
 
   @IsBoolean()
-  showBottomAd!: boolean;
+  postTopAd!: boolean;
+
+  @IsBoolean()
+  postBottomAd!: boolean;
 }

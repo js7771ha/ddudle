@@ -12,9 +12,10 @@ export type PublicBoardSummary = {
 
 export type BoardAdPolicy = {
   boardSlug: string;
-  showTopAd: boolean;
-  showListMiddleAd: boolean;
-  showBottomAd: boolean;
+  boardTopAd: boolean;
+  boardListMiddleAd: boolean;
+  postTopAd: boolean;
+  postBottomAd: boolean;
 };
 
 export type PublicBoardPostSummary = {
@@ -62,4 +63,5 @@ export type PublicPostPageResponse = {
     };
   };
   comments: PublicComment[];
+  adPolicy: BoardAdPolicy;
 };

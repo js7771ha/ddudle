@@ -103,9 +103,10 @@ describe('frontend-pc public SSR pages', () => {
         ],
         adPolicy: {
           boardSlug: 'free',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: true,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: true,
+          postBottomAd: true,
         },
       }),
     );
@@ -119,11 +120,47 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('자유 게시판');
     expect(html).toContain('첫 글');
     expect(html).toContain('/posts/post-1');
-    expect(html).not.toContain('board-top-free');
+    expect(html).toContain('board-top-free');
     expect(html).toContain('>2</span>');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
       next: { revalidate: 30 },
     });
+  });
+
+  it('renders the board list middle ad only when the policy enables an existing list slot', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          slug: 'free',
+          name: '자유 게시판',
+          identityMode: 'NICKNAME',
+          writeRule: 'VERIFIED_MEMBER',
+        },
+        posts: Array.from({ length: 8 }, (_, index) => ({
+          id: `post-${index + 1}`,
+          title: `글 ${index + 1}`,
+          authorName: '작성자',
+          createdAt: '2026-04-16T12:00:00.000Z',
+          commentCount: 0,
+        })),
+        adPolicy: {
+          boardSlug: 'free',
+          boardTopAd: false,
+          boardListMiddleAd: true,
+          postTopAd: false,
+          postBottomAd: false,
+        },
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await BoardPage({
+        params: Promise.resolve({ slug: 'free' }),
+      }),
+    );
+
+    expect(html).toContain('board-list-middle-free');
+    expect(html).not.toContain('board-top-free');
   });
 
   it('renders the post page with its comment thread', async () => {
@@ -150,6 +187,13 @@ describe('frontend-pc public SSR pages', () => {
             imageObjectKeys: ['comments/comment-1/reply.png'],
           },
         ],
+        adPolicy: {
+          boardSlug: 'free',
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: true,
+          postBottomAd: true,
+        },
       }),
     );
 
@@ -168,6 +212,13 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('반가워요');
     expect(html).toContain('/uploads/posts/post-1/cover.png');
     expect(html).toContain('/uploads/comments/comment-1/reply.png');
+    expect(html).toContain('board-top-free');
+    expect(html).toContain('pc-post-top');
+    expect(html).toContain('pc-post-bottom');
+    expect(html).not.toContain('pc-post-inline');
+    expect(html.indexOf('board-top-free')).toBeLessThan(html.indexOf('첫 글'));
+    expect(html.indexOf('첫 글')).toBeLessThan(html.indexOf('pc-post-top'));
+    expect(html.indexOf('pc-post-top')).toBeLessThan(html.indexOf('pc-post-bottom'));
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/post-1', {
       next: { revalidate: 30 },
     });

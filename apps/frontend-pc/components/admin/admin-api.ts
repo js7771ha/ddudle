@@ -38,6 +38,14 @@ function getApiBaseUrl() {
   return getServerApiBaseUrl();
 }
 
+async function readAdminBoardResponse<
+  T extends AdminBoardCreateResponse | AdminBoardUpdateResponse | AdminBoardVisibilityResponse,
+>(response: Response): Promise<AdminBoard> {
+  const data = await response.json() as T;
+
+  return data.board;
+}
+
 export async function updateAdminBoardVisibility(slug: string, isActive: boolean): Promise<AdminBoard> {
   const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}/visibility`, {
     method: 'PATCH',
@@ -52,9 +60,7 @@ export async function updateAdminBoardVisibility(slug: string, isActive: boolean
     throw new Error(`게시판 ${isActive ? '복구' : '숨김'} 실패 (${response.status})`);
   }
 
-  const data = await response.json() as AdminBoardVisibilityResponse;
-
-  return data.board;
+  return readAdminBoardResponse<AdminBoardVisibilityResponse>(response);
 }
 
 export async function createAdminBoard(payload: AdminBoardCreateRequest): Promise<AdminBoard> {
@@ -71,9 +77,7 @@ export async function createAdminBoard(payload: AdminBoardCreateRequest): Promis
     throw new Error(`게시판 생성 실패 (${response.status})`);
   }
 
-  const data = await response.json() as AdminBoardCreateResponse;
-
-  return data.board;
+  return readAdminBoardResponse<AdminBoardCreateResponse>(response);
 }
 
 export async function updateAdminBoard(
@@ -93,7 +97,5 @@ export async function updateAdminBoard(
     throw new Error(`게시판 저장 실패 (${response.status})`);
   }
 
-  const data = await response.json() as AdminBoardUpdateResponse;
-
-  return data.board;
+  return readAdminBoardResponse<AdminBoardUpdateResponse>(response);
 }

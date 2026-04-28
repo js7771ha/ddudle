@@ -6,9 +6,10 @@ import type { PublicBoardPostSummary } from '../lib/api';
 interface PostListProps {
   posts: PublicBoardPostSummary[];
   buildPostHref?: (post: PublicBoardPostSummary) => string;
+  middleAdSlot?: string;
 }
 
-export function PostList({ posts, buildPostHref = defaultPostHref }: PostListProps) {
+export function PostList({ posts, buildPostHref = defaultPostHref, middleAdSlot }: PostListProps) {
   // 광고 삽입 간격 (게시글 7개마다)
   const AD_INTERVAL = 7;
 
@@ -49,10 +50,10 @@ export function PostList({ posts, buildPostHref = defaultPostHref }: PostListPro
           {posts.map((post, index) => (
             <React.Fragment key={post.id}>
               {/* 리스트 중간 광고 삽입 */}
-              {index > 0 && index % AD_INTERVAL === 0 && (
+              {middleAdSlot && index > 0 && index % AD_INTERVAL === 0 && (
                 <tr className="sponsored-row" style={{ backgroundColor: 'var(--bg-sub)' }}>
                   <td colSpan={6} style={{ padding: '8px 16px' }}>
-                    <AdBanner type="inline" slot="postInline" />
+                    <AdBanner type="inline" slot={middleAdSlot} />
                   </td>
                 </tr>
               )}

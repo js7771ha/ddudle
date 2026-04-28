@@ -48,13 +48,17 @@ export class UpdateBoardDto {
 
   @IsOptional()
   @IsBoolean()
-  showTopAd?: boolean;
+  boardTopAd?: boolean;
 
   @IsOptional()
   @IsBoolean()
-  showListMiddleAd?: boolean;
+  boardListMiddleAd?: boolean;
 
   @IsOptional()
   @IsBoolean()
-  showBottomAd?: boolean;
+  postTopAd?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  postBottomAd?: boolean;
 }

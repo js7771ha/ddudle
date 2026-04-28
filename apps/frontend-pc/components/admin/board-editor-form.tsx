@@ -20,9 +20,10 @@ const defaultBoardValues: AdminBoardEditorInput = {
   identityMode: 'NICKNAME',
   readRule: 'PUBLIC',
   writeRule: 'VERIFIED_MEMBER',
-  showTopAd: false,
-  showListMiddleAd: false,
-  showBottomAd: false,
+  boardTopAd: false,
+  boardListMiddleAd: false,
+  postTopAd: false,
+  postBottomAd: false,
 };
 
 export function BoardEditorForm({
@@ -186,33 +187,54 @@ export function BoardEditorForm({
             />
             게시판 활성화
           </label>
-          <label style={checkboxLabelStyle}>
-            <input
-              type="checkbox"
-              name="showTopAd"
-              defaultChecked={values.showTopAd}
-              disabled={isPending}
-            />
-            상단 광고
-          </label>
-          <label style={checkboxLabelStyle}>
-            <input
-              type="checkbox"
-              name="showListMiddleAd"
-              defaultChecked={values.showListMiddleAd}
-              disabled={isPending}
-            />
-            목록 중간 광고
-          </label>
-          <label style={checkboxLabelStyle}>
-            <input
-              type="checkbox"
-              name="showBottomAd"
-              defaultChecked={values.showBottomAd}
-              disabled={isPending}
-            />
-            하단 광고
-          </label>
+        </div>
+        <div style={adGroupGridStyle}>
+          <section style={adGroupStyle}>
+            <strong style={adGroupTitleStyle}>게시판 광고</strong>
+            <div style={toggleGridStyle}>
+              <label style={checkboxLabelStyle}>
+                <input
+                  type="checkbox"
+                  name="boardTopAd"
+                  defaultChecked={values.boardTopAd}
+                  disabled={isPending}
+                />
+                게시판 상단
+              </label>
+              <label style={checkboxLabelStyle}>
+                <input
+                  type="checkbox"
+                  name="boardListMiddleAd"
+                  defaultChecked={values.boardListMiddleAd}
+                  disabled={isPending}
+                />
+                게시판 리스트
+              </label>
+            </div>
+          </section>
+          <section style={adGroupStyle}>
+            <strong style={adGroupTitleStyle}>본문 광고</strong>
+            <div style={toggleGridStyle}>
+              <label style={checkboxLabelStyle}>
+                <input
+                  type="checkbox"
+                  name="postTopAd"
+                  defaultChecked={values.postTopAd}
+                  disabled={isPending}
+                />
+                본문 상단
+              </label>
+              <label style={checkboxLabelStyle}>
+                <input
+                  type="checkbox"
+                  name="postBottomAd"
+                  defaultChecked={values.postBottomAd}
+                  disabled={isPending}
+                />
+                본문 하단
+              </label>
+            </div>
+          </section>
         </div>
       </div>
 
@@ -287,9 +309,10 @@ function readBoardEditorPayload(formData: FormData): AdminBoardEditorInput {
     identityMode: String(formData.get('identityMode')) as AdminBoardEditorInput['identityMode'],
     readRule: String(formData.get('readRule')) as AdminBoardEditorInput['readRule'],
     writeRule: String(formData.get('writeRule')) as AdminBoardEditorInput['writeRule'],
-    showTopAd: formData.get('showTopAd') === 'on',
-    showListMiddleAd: formData.get('showListMiddleAd') === 'on',
-    showBottomAd: formData.get('showBottomAd') === 'on',
+    boardTopAd: formData.get('boardTopAd') === 'on',
+    boardListMiddleAd: formData.get('boardListMiddleAd') === 'on',
+    postTopAd: formData.get('postTopAd') === 'on',
+    postBottomAd: formData.get('postBottomAd') === 'on',
   };
 }
 
@@ -346,6 +369,26 @@ const toggleGridStyle = {
   display: 'flex',
   flexWrap: 'wrap' as const,
   gap: '12px',
+};
+
+const adGroupGridStyle = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+  gap: '12px',
+};
+
+const adGroupStyle = {
+  display: 'grid',
+  gap: '10px',
+  padding: '14px',
+  borderRadius: '16px',
+  border: '1px solid rgba(15, 23, 42, 0.08)',
+  background: '#f8fafc',
+};
+
+const adGroupTitleStyle = {
+  fontSize: '13px',
+  color: '#0f172a',
 };
 
 const checkboxLabelStyle = {

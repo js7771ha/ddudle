@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { AdBanner } from '../../../components/ad-banner';
 import { PostList } from '../../../components/post-list';
 import { ApiRequestError, getPublicBoardPage } from '../../../lib/api';
 
@@ -33,6 +34,10 @@ export async function renderBoardPage({
 
     return (
       <div>
+        {data.adPolicy.boardTopAd ? (
+          <AdBanner type="top" slot={`board-top-${data.board.slug}`} />
+        ) : null}
+
         <header style={{ marginBottom: '24px', borderBottom: '2px solid var(--dc-blue)', paddingBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
             <Link href={homeHref} style={{ fontSize: '12px', color: 'var(--dc-blue)', fontWeight: 800 }}>전체 게시판</Link>
@@ -49,7 +54,11 @@ export async function renderBoardPage({
           </div>
         </header>
 
-        <PostList posts={data.posts} buildPostHref={buildPostHref} />
+        <PostList
+          posts={data.posts}
+          buildPostHref={buildPostHref}
+          middleAdSlot={data.adPolicy.boardListMiddleAd ? `board-list-middle-${data.board.slug}` : undefined}
+        />
 
         <div style={{ 
           marginTop: '24px', 

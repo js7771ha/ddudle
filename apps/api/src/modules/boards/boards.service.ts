@@ -102,9 +102,10 @@ export class BoardsService {
       })),
       adPolicy: {
         boardSlug: board.slug,
-        showTopAd: board.policy?.showTopAd ?? false,
-        showListMiddleAd: board.policy?.showListMiddleAd ?? false,
-        showBottomAd: board.policy?.showBottomAd ?? false,
+        boardTopAd: board.policy?.boardTopAd ?? false,
+        boardListMiddleAd: board.policy?.boardListMiddleAd ?? false,
+        postTopAd: board.policy?.postTopAd ?? false,
+        postBottomAd: board.policy?.postBottomAd ?? false,
       },
     };
   }

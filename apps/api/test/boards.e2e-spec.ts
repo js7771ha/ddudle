@@ -133,9 +133,10 @@ describe('boards', () => {
             identityMode: 'NICKNAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: true,
-            showListMiddleAd: true,
-            showBottomAd: false,
+            boardTopAd: true,
+            boardListMiddleAd: true,
+            postTopAd: false,
+            postBottomAd: false,
           },
         },
       },
@@ -185,9 +186,10 @@ describe('boards', () => {
       posts: expect.any(Array),
       adPolicy: {
         boardSlug: 'free-detail',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       },
     });
     expect(response.body.posts).toHaveLength(20);
