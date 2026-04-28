@@ -112,10 +112,17 @@ describe('admin authorization', () => {
     expect(listResponse.body).toEqual({
       items: expect.arrayContaining([
         expect.objectContaining({
+          id: expect.any(String),
           slug: 'notices',
           name: 'Notices',
+          isActive: true,
+          sortOrder: 1,
           identityMode: 'REAL_NAME',
+          readRule: 'PUBLIC',
+          writeRule: 'VERIFIED_MEMBER',
           showTopAd: true,
+          showListMiddleAd: false,
+          showBottomAd: false,
         }),
       ]),
     });
@@ -138,6 +145,461 @@ describe('admin authorization', () => {
         showBottomAd: false,
       }),
     );
+  });
+
+  it('allows board operators to fetch single board detail', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-detail',
+        name: 'Board Detail',
+        sortOrder: 4,
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: false,
+            showListMiddleAd: true,
+            showBottomAd: false,
+          },
+        },
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-detail-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .get('/admin/boards/board-detail')
+      .set('Cookie', cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-detail',
+        name: 'Board Detail',
+        isActive: true,
+        sortOrder: 4,
+        identityMode: 'NICKNAME',
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: false,
+        showListMiddleAd: true,
+        showBottomAd: false,
+      }),
+    );
+  });
+
+  it('allows board operators to create a board', async () => {
+    const operator = await createUser(prisma, 'board-create-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .post('/admin/boards')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'board-create',
+        name: 'Board Create',
+        isActive: true,
+        sortOrder: 8,
+        identityMode: IdentityMode.PUBLIC_ANONYMOUS,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: true,
+        showListMiddleAd: false,
+        showBottomAd: true,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-create',
+        name: 'Board Create',
+        isActive: true,
+        sortOrder: 8,
+        identityMode: 'PUBLIC_ANONYMOUS',
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: true,
+        showListMiddleAd: false,
+        showBottomAd: true,
+      }),
+    );
+
+    const storedBoard = await prisma.board.findUnique({
+      where: { slug: 'board-create' },
+      include: { policy: true },
+    });
+
+    expect(storedBoard).toEqual(
+      expect.objectContaining({
+        slug: 'board-create',
+        name: 'Board Create',
+        isActive: true,
+        sortOrder: 8,
+        policy: expect.objectContaining({
+          identityMode: 'PUBLIC_ANONYMOUS',
+          showTopAd: true,
+          showListMiddleAd: false,
+          showBottomAd: true,
+        }),
+      }),
+    );
+  });
+
+  it('allows board operators to update board core fields and policy fields', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-update-source',
+        name: 'Board Update Source',
+        sortOrder: 2,
+        isActive: true,
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-update-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .patch('/admin/boards/board-update-source')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'board-update-target',
+        name: 'Board Update Target',
+        sortOrder: 5,
+        isActive: false,
+        identityMode: IdentityMode.REAL_NAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: true,
+        showListMiddleAd: true,
+        showBottomAd: false,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-update-target',
+        name: 'Board Update Target',
+        isActive: false,
+        sortOrder: 5,
+        identityMode: 'REAL_NAME',
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: true,
+        showListMiddleAd: true,
+        showBottomAd: false,
+      }),
+    );
+
+    const storedBoard = await prisma.board.findUnique({
+      where: { slug: 'board-update-target' },
+      include: { policy: true },
+    });
+
+    expect(storedBoard).toEqual(
+      expect.objectContaining({
+        slug: 'board-update-target',
+        name: 'Board Update Target',
+        isActive: false,
+        sortOrder: 5,
+        policy: expect.objectContaining({
+          identityMode: 'REAL_NAME',
+          readRule: 'PUBLIC',
+          writeRule: 'VERIFIED_MEMBER',
+          showTopAd: true,
+          showListMiddleAd: true,
+          showBottomAd: false,
+        }),
+      }),
+    );
+  });
+
+  it('allows board operators to hide and restore a board', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-visibility',
+        name: 'Board Visibility',
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-visibility-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const hideResponse = await request(app.getHttpServer())
+      .patch('/admin/boards/board-visibility/visibility')
+      .set('Cookie', cookie)
+      .send({ isActive: false });
+
+    expect(hideResponse.status).toBe(200);
+    expect(hideResponse.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-visibility',
+        isActive: false,
+      }),
+    );
+
+    const restoreResponse = await request(app.getHttpServer())
+      .patch('/admin/boards/board-visibility/visibility')
+      .set('Cookie', cookie)
+      .send({ isActive: true });
+
+    expect(restoreResponse.status).toBe(200);
+    expect(restoreResponse.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-visibility',
+        isActive: true,
+      }),
+    );
+  });
+
+  it('preserves existing policy when only core board fields are updated', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-core-only',
+        name: 'Board Core Only',
+        sortOrder: 3,
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'PUBLIC_ANONYMOUS',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: false,
+            showListMiddleAd: true,
+            showBottomAd: true,
+          },
+        },
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-core-only-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .patch('/admin/boards/board-core-only')
+      .set('Cookie', cookie)
+      .send({
+        name: 'Board Core Only Renamed',
+        sortOrder: 9,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-core-only',
+        name: 'Board Core Only Renamed',
+        sortOrder: 9,
+        identityMode: 'PUBLIC_ANONYMOUS',
+        showTopAd: false,
+        showListMiddleAd: true,
+        showBottomAd: true,
+      }),
+    );
+  });
+
+  it('merges a single policy field update without resetting the remaining fields', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-policy-merge',
+        name: 'Board Policy Merge',
+        sortOrder: 10,
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            showTopAd: true,
+            showListMiddleAd: false,
+            showBottomAd: false,
+          },
+        },
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-policy-merge-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .patch('/admin/boards/board-policy-merge')
+      .set('Cookie', cookie)
+      .send({
+        showBottomAd: true,
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'board-policy-merge',
+        identityMode: 'NICKNAME',
+        showTopAd: true,
+        showListMiddleAd: false,
+        showBottomAd: true,
+      }),
+    );
+  });
+
+  it('rejects board creation without board.manage permission', async () => {
+    const operator = await createUser(prisma, 'board-create-denied');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'member.manage');
+
+    const response = await request(app.getHttpServer())
+      .post('/admin/boards')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'board-denied',
+        name: 'Board Denied',
+        isActive: true,
+        sortOrder: 0,
+        identityMode: IdentityMode.NICKNAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: false,
+        showListMiddleAd: false,
+        showBottomAd: false,
+      });
+
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects invalid board slugs on create and update', async () => {
+    const operator = await createUser(prisma, 'board-invalid-slug-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    await prisma.board.create({
+      data: {
+        slug: 'valid-board',
+        name: 'Valid Board',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const createResponse = await request(app.getHttpServer())
+      .post('/admin/boards')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'invalid/board',
+        name: 'Invalid Board',
+        isActive: true,
+        sortOrder: 1,
+        identityMode: IdentityMode.NICKNAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: false,
+        showListMiddleAd: false,
+        showBottomAd: false,
+      });
+
+    expect(createResponse.status).toBe(400);
+
+    const updateResponse = await request(app.getHttpServer())
+      .patch('/admin/boards/valid-board')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'still/invalid',
+      });
+
+    expect(updateResponse.status).toBe(400);
+  });
+
+  it('rejects duplicate board slugs with a conflict response', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'board-duplicate',
+        name: 'Board Duplicate Existing',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-duplicate-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .post('/admin/boards')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'board-duplicate',
+        name: 'Board Duplicate New',
+        isActive: true,
+        sortOrder: 3,
+        identityMode: IdentityMode.NICKNAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        showTopAd: false,
+        showListMiddleAd: false,
+        showBottomAd: false,
+      });
+
+    expect(response.status).toBe(409);
+  });
+
+  it('rejects duplicate board slugs on update', async () => {
+    await prisma.board.create({
+      data: {
+        slug: 'duplicate-source',
+        name: 'Duplicate Source',
+      },
+    });
+    await prisma.board.create({
+      data: {
+        slug: 'duplicate-target',
+        name: 'Duplicate Target',
+      },
+    });
+
+    const operator = await createUser(prisma, 'board-duplicate-update-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .patch('/admin/boards/duplicate-target')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'duplicate-source',
+      });
+
+    expect(response.status).toBe(409);
   });
 
   it('allows member operators to list members and update member status', async () => {

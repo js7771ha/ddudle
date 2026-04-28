@@ -1,6 +1,12 @@
-import 'server-only';
-import { cookies } from 'next/headers';
-import { getServerApiBaseUrl } from '../../lib/runtime-config';
+import { getClientApiBaseUrl, getServerApiBaseUrl } from '../../lib/runtime-config';
+import type {
+  AdminBoard,
+  AdminBoardCreateRequest,
+  AdminBoardCreateResponse,
+  AdminBoardUpdateRequest,
+  AdminBoardUpdateResponse,
+  AdminBoardVisibilityResponse,
+} from './admin-types';
 
 export async function fetchAdminJson<T>(path: string): Promise<T> {
   const cookieHeader = await readCookieHeader();
@@ -17,6 +23,7 @@ export async function fetchAdminJson<T>(path: string): Promise<T> {
 }
 
 async function readCookieHeader() {
+  const { cookies } = await import('next/headers');
   const store = await cookies();
   const entries = store.getAll();
 
@@ -29,4 +36,64 @@ async function readCookieHeader() {
 
 function getApiBaseUrl() {
   return getServerApiBaseUrl();
+}
+
+export async function updateAdminBoardVisibility(slug: string, isActive: boolean): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}/visibility`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ isActive }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 ${isActive ? '복구' : '숨김'} 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardVisibilityResponse;
+
+  return data.board;
+}
+
+export async function createAdminBoard(payload: AdminBoardCreateRequest): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 생성 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardCreateResponse;
+
+  return data.board;
+}
+
+export async function updateAdminBoard(
+  slug: string,
+  payload: AdminBoardUpdateRequest,
+): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 저장 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardUpdateResponse;
+
+  return data.board;
 }

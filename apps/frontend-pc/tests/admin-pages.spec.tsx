@@ -149,7 +149,7 @@ describe('admin SSR pages', () => {
     });
   });
 
-  it('renders the boards page with shared admin sections and board policy panels', async () => {
+  it('게시판 관리 페이지가 리스트 허브와 새 게시판 액션을 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
       id: 'admin-1',
       nickname: 'operator',
@@ -165,7 +165,7 @@ describe('admin SSR pages', () => {
           {
             id: 'board-1',
             slug: 'free',
-            name: '자유 게시판',
+            name: '자유게시판',
             isActive: true,
             sortOrder: 1,
             identityMode: 'NICKNAME',
@@ -183,12 +183,88 @@ describe('admin SSR pages', () => {
 
     expect(html).toContain('data-admin-page-header');
     expect(html).toContain('data-admin-section');
-    expect(html).toContain('data-board-policy-panel');
-    expect(html).toContain('data-board-policy-table-wrap');
-    expect(html).toContain('data-board-policy-form');
-    expect(html).toContain('게시판 관리');
-    expect(html).toContain('자유 게시판');
+    expect(html).toContain('등록된 게시판');
+    expect(html).toContain('새 게시판 추가');
+    expect(html).toContain('href="/admin/boards/new"');
+    expect(html).toContain('자유게시판');
+    expect(html).toContain('수정');
+    expect(html).toContain('href="/admin/boards/free"');
+    expect(html).toContain('숨김');
+    expect(html).not.toContain('data-board-policy-panel');
+    expect(html).not.toContain('data-board-policy-form');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
+      cache: 'no-store',
+      headers: {
+        cookie: 'ddudle_session=opaque-session',
+      },
+    });
+  });
+
+  it('신규 게시판 페이지가 편집 폼과 저장 액션을 렌더링한다', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['board.manage'],
+    });
+
+    const { default: AdminBoardNewPage } = await import('../app/admin/boards/new/page');
+    const html = renderToStaticMarkup(await AdminBoardNewPage());
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
+    expect(html).toContain('새 게시판');
+    expect(html).toContain('data-board-editor-form="true"');
+    expect(html).toContain('게시판 생성');
+  });
+
+  it('상세 페이지가 게시판 초기값을 채운 편집 폼을 렌더링한다', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 'admin-1',
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['board.manage'],
+    });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          id: 'board-1',
+          slug: 'free',
+          name: '자유게시판',
+          isActive: true,
+          sortOrder: 1,
+          identityMode: 'NICKNAME',
+          readRule: 'PUBLIC',
+          writeRule: 'VERIFIED_MEMBER',
+          showTopAd: true,
+          showListMiddleAd: false,
+          showBottomAd: true,
+        },
+      }),
+    );
+
+    const { default: AdminBoardDetailPage } = await import('../app/admin/boards/[slug]/page');
+    const html = renderToStaticMarkup(
+      await AdminBoardDetailPage({
+        params: Promise.resolve({ slug: 'free' }),
+      }),
+    );
+
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
+    expect(html).toContain('게시판 상세');
+    expect(html).toContain('자유게시판');
+    expect(html).toContain('data-board-editor-form="true"');
+    expect(html).toContain('name="slug"');
+    expect(html).toContain('value="free"');
+    expect(html).toContain('<option value="PUBLIC" selected="">전체 공개</option>');
+    expect(html).toContain('name="showTopAd"');
+    expect(html).toContain('name="showListMiddleAd"');
+    expect(html).toContain('게시판 저장');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {
       cache: 'no-store',
       headers: {
         cookie: 'ddudle_session=opaque-session',
