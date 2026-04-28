@@ -1,11 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, IdentityMode, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { CreateBoardDto } from './dto/create-board.dto';
+import { UpdateBoardDto } from './dto/update-board.dto';
 import { UpdateBoardPolicyDto } from './dto/update-board-policy.dto';
+import { UpdateBoardVisibilityDto } from './dto/update-board-visibility.dto';
 
 const adminBoardInclude = {
   policy: true,
 } satisfies Prisma.BoardInclude;
+type AdminBoard = Prisma.BoardGetPayload<{ include: typeof adminBoardInclude }>;
 
 @Injectable()
 export class BoardsAdminService {
@@ -25,24 +29,90 @@ export class BoardsAdminService {
     };
   }
 
-  async updatePolicy(slug: string, dto: UpdateBoardPolicyDto) {
-    const board = await this.prisma.board.findUnique({
-      where: { slug },
+  async findBoard(slug: string) {
+    return serializeBoard(await this.findBoardOrThrow(slug));
+  }
+
+  async createBoard(dto: CreateBoardDto) {
+    await this.ensureSlugAvailable(dto.slug);
+
+    try {
+      const board = await this.prisma.board.create({
+        data: {
+          slug: dto.slug,
+          name: dto.name,
+          isActive: dto.isActive,
+          sortOrder: dto.sortOrder,
+          policy: {
+            create: buildRequiredPolicyPayload(dto),
+          },
+        },
+        include: adminBoardInclude,
+      });
+
+      return serializeBoard(board);
+    } catch (error) {
+      throwIfSlugConflict(error, dto.slug);
+      throw error;
+    }
+  }
+
+  async updateBoard(slug: string, dto: UpdateBoardDto) {
+    const board = await this.findBoardOrThrow(slug);
+    const nextSlug = dto.slug ?? board.slug;
+
+    if (nextSlug !== board.slug) {
+      await this.ensureSlugAvailable(nextSlug, board.id);
+    }
+
+    const nextPolicy = hasPolicyFields(dto) ? buildNextPolicyPayload(board, dto) : null;
+
+    try {
+      const updatedBoard = await this.prisma.board.update({
+        where: { id: board.id },
+        data: {
+          slug: dto.slug,
+          name: dto.name,
+          isActive: dto.isActive,
+          sortOrder: dto.sortOrder,
+          ...(nextPolicy
+            ? {
+                policy: board.policy
+                  ? {
+                      update: nextPolicy,
+                    }
+                  : {
+                      create: nextPolicy,
+                    },
+              }
+            : {}),
+        },
+        include: adminBoardInclude,
+      });
+
+      return serializeBoard(updatedBoard);
+    } catch (error) {
+      throwIfSlugConflict(error, nextSlug);
+      throw error;
+    }
+  }
+
+  async updateVisibility(slug: string, dto: UpdateBoardVisibilityDto) {
+    const board = await this.findBoardOrThrow(slug);
+    const updatedBoard = await this.prisma.board.update({
+      where: { id: board.id },
+      data: {
+        isActive: dto.isActive,
+      },
       include: adminBoardInclude,
     });
 
-    if (!board) {
-      throw new NotFoundException(`board not found: ${slug}`);
-    }
+    return serializeBoard(updatedBoard);
+  }
 
-    const nextPolicy = {
-      identityMode: dto.identityMode ?? board.policy?.identityMode ?? IdentityMode.NICKNAME,
-      readRule: dto.readRule ?? board.policy?.readRule ?? AccessRule.PUBLIC,
-      writeRule: dto.writeRule ?? board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
-      showTopAd: dto.showTopAd ?? board.policy?.showTopAd ?? false,
-      showListMiddleAd: dto.showListMiddleAd ?? board.policy?.showListMiddleAd ?? false,
-      showBottomAd: dto.showBottomAd ?? board.policy?.showBottomAd ?? false,
-    };
+  async updatePolicy(slug: string, dto: UpdateBoardPolicyDto) {
+    const board = await this.findBoardOrThrow(slug);
+    const nextPolicy = buildNextPolicyPayload(board, dto);
 
     const updatedBoard = await this.prisma.board.update({
       where: { id: board.id },
@@ -60,9 +130,33 @@ export class BoardsAdminService {
 
     return serializeBoard(updatedBoard);
   }
+
+  private async findBoardOrThrow(slug: string) {
+    const board = await this.prisma.board.findUnique({
+      where: { slug },
+      include: adminBoardInclude,
+    });
+
+    if (!board) {
+      throw new NotFoundException(`board not found: ${slug}`);
+    }
+
+    return board;
+  }
+
+  private async ensureSlugAvailable(slug: string, boardId?: string) {
+    const existingBoard = await this.prisma.board.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+
+    if (existingBoard && existingBoard.id !== boardId) {
+      throw new ConflictException(`board slug already exists: ${slug}`);
+    }
+  }
 }
 
-function serializeBoard(board: Prisma.BoardGetPayload<{ include: typeof adminBoardInclude }>) {
+function serializeBoard(board: AdminBoard) {
   return {
     id: board.id,
     slug: board.slug,
@@ -76,4 +170,49 @@ function serializeBoard(board: Prisma.BoardGetPayload<{ include: typeof adminBoa
     showListMiddleAd: board.policy?.showListMiddleAd ?? false,
     showBottomAd: board.policy?.showBottomAd ?? false,
   };
+}
+
+function buildRequiredPolicyPayload(dto: CreateBoardDto) {
+  return {
+    identityMode: dto.identityMode,
+    readRule: dto.readRule,
+    writeRule: dto.writeRule,
+    showTopAd: dto.showTopAd,
+    showListMiddleAd: dto.showListMiddleAd,
+    showBottomAd: dto.showBottomAd,
+  };
+}
+
+function buildNextPolicyPayload(
+  board: AdminBoard,
+  dto: UpdateBoardDto | UpdateBoardPolicyDto,
+) {
+  return {
+    identityMode: dto.identityMode ?? board.policy?.identityMode ?? IdentityMode.NICKNAME,
+    readRule: dto.readRule ?? board.policy?.readRule ?? AccessRule.PUBLIC,
+    writeRule: dto.writeRule ?? board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
+    showTopAd: dto.showTopAd ?? board.policy?.showTopAd ?? false,
+    showListMiddleAd: dto.showListMiddleAd ?? board.policy?.showListMiddleAd ?? false,
+    showBottomAd: dto.showBottomAd ?? board.policy?.showBottomAd ?? false,
+  };
+}
+
+function hasPolicyFields(dto: UpdateBoardDto) {
+  return (
+    dto.identityMode !== undefined ||
+    dto.readRule !== undefined ||
+    dto.writeRule !== undefined ||
+    dto.showTopAd !== undefined ||
+    dto.showListMiddleAd !== undefined ||
+    dto.showBottomAd !== undefined
+  );
+}
+
+function throwIfSlugConflict(error: unknown, slug: string): asserts error is never {
+  if (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === 'P2002'
+  ) {
+    throw new ConflictException(`board slug already exists: ${slug}`);
+  }
 }
