@@ -166,9 +166,10 @@ function serializeBoard(board: AdminBoard) {
     identityMode: board.policy?.identityMode ?? IdentityMode.NICKNAME,
     readRule: board.policy?.readRule ?? AccessRule.PUBLIC,
     writeRule: board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
-    showTopAd: board.policy?.showTopAd ?? false,
-    showListMiddleAd: board.policy?.showListMiddleAd ?? false,
-    showBottomAd: board.policy?.showBottomAd ?? false,
+    boardTopAd: board.policy?.boardTopAd ?? false,
+    boardListMiddleAd: board.policy?.boardListMiddleAd ?? false,
+    postTopAd: board.policy?.postTopAd ?? false,
+    postBottomAd: board.policy?.postBottomAd ?? false,
   };
 }
 
@@ -177,9 +178,10 @@ function buildRequiredPolicyPayload(dto: CreateBoardDto) {
     identityMode: dto.identityMode,
     readRule: dto.readRule,
     writeRule: dto.writeRule,
-    showTopAd: dto.showTopAd,
-    showListMiddleAd: dto.showListMiddleAd,
-    showBottomAd: dto.showBottomAd,
+    boardTopAd: dto.boardTopAd,
+    boardListMiddleAd: dto.boardListMiddleAd,
+    postTopAd: dto.postTopAd,
+    postBottomAd: dto.postBottomAd,
   };
 }
 
@@ -191,9 +193,11 @@ function buildNextPolicyPayload(
     identityMode: dto.identityMode ?? board.policy?.identityMode ?? IdentityMode.NICKNAME,
     readRule: dto.readRule ?? board.policy?.readRule ?? AccessRule.PUBLIC,
     writeRule: dto.writeRule ?? board.policy?.writeRule ?? WriteAccessRule.VERIFIED_MEMBER,
-    showTopAd: dto.showTopAd ?? board.policy?.showTopAd ?? false,
-    showListMiddleAd: dto.showListMiddleAd ?? board.policy?.showListMiddleAd ?? false,
-    showBottomAd: dto.showBottomAd ?? board.policy?.showBottomAd ?? false,
+    boardTopAd: dto.boardTopAd ?? board.policy?.boardTopAd ?? false,
+    boardListMiddleAd:
+      dto.boardListMiddleAd ?? board.policy?.boardListMiddleAd ?? false,
+    postTopAd: dto.postTopAd ?? board.policy?.postTopAd ?? false,
+    postBottomAd: dto.postBottomAd ?? board.policy?.postBottomAd ?? false,
   };
 }
 
@@ -202,9 +206,10 @@ function hasPolicyFields(dto: UpdateBoardDto) {
     dto.identityMode !== undefined ||
     dto.readRule !== undefined ||
     dto.writeRule !== undefined ||
-    dto.showTopAd !== undefined ||
-    dto.showListMiddleAd !== undefined ||
-    dto.showBottomAd !== undefined
+    dto.boardTopAd !== undefined ||
+    dto.boardListMiddleAd !== undefined ||
+    dto.postTopAd !== undefined ||
+    dto.postBottomAd !== undefined
   );
 }
 

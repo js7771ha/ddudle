@@ -69,6 +69,10 @@ export class PostsService {
             policy: {
               select: {
                 identityMode: true,
+                boardTopAd: true,
+                boardListMiddleAd: true,
+                postTopAd: true,
+                postBottomAd: true,
               },
             },
           },
@@ -108,6 +112,13 @@ export class PostsService {
           slug: post.board.slug,
           name: post.board.name,
         },
+      },
+      adPolicy: {
+        boardSlug: post.board.slug,
+        boardTopAd: post.board.policy?.boardTopAd ?? false,
+        boardListMiddleAd: post.board.policy?.boardListMiddleAd ?? false,
+        postTopAd: post.board.policy?.postTopAd ?? false,
+        postBottomAd: post.board.policy?.postBottomAd ?? false,
       },
       comments: post.comments.map((comment) => ({
         id: comment.id,
