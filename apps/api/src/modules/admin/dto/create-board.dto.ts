@@ -5,13 +5,17 @@ import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  Matches,
   IsString,
 } from 'class-validator';
+
+const BOARD_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class CreateBoardDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()
+  @Matches(BOARD_SLUG_PATTERN)
   slug!: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
