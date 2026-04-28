@@ -10,6 +10,9 @@ const permissionCodes = [
   'admin.manage',
 ] as const;
 
+// BoardPolicy ad flags are not seeded explicitly here and rely on schema defaults:
+// boardTopAd, boardListMiddleAd, postTopAd, postBottomAd.
+
 async function main() {
   const operatorRole = await prisma.role.upsert({
     where: { name: 'operator' },

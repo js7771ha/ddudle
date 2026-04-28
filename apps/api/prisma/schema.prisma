@@ -109,9 +109,10 @@ model BoardPolicy {
   identityMode     IdentityMode
   readRule         AccessRule      @default(PUBLIC)
   writeRule        WriteAccessRule @default(VERIFIED_MEMBER)
-  showTopAd        Boolean         @default(false)
-  showListMiddleAd Boolean         @default(false)
-  showBottomAd     Boolean         @default(false)
+  boardTopAd       Boolean         @default(false)
+  boardListMiddleAd Boolean        @default(false)
+  postTopAd        Boolean         @default(false)
+  postBottomAd     Boolean         @default(false)
   board            Board           @relation(fields: [boardId], references: [id], onDelete: Cascade)
 }
 
