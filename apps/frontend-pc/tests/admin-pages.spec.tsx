@@ -181,6 +181,8 @@ describe('admin SSR pages', () => {
 
     const html = renderToStaticMarkup(await AdminBoardsPage());
 
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
     expect(html).toContain('등록된 게시판');
     expect(html).toContain('새 게시판 추가');
     expect(html).toContain('href="/admin/boards/new"');
@@ -208,6 +210,8 @@ describe('admin SSR pages', () => {
     const { default: AdminBoardNewPage } = await import('../app/admin/boards/new/page');
     const html = renderToStaticMarkup(await AdminBoardNewPage());
 
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
     expect(html).toContain('새 게시판');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('게시판 생성');
@@ -249,8 +253,12 @@ describe('admin SSR pages', () => {
       }),
     );
 
+    expect(html).toContain('data-admin-page-header');
+    expect(html).toContain('data-admin-section');
     expect(html).toContain('게시판 상세');
     expect(html).toContain('자유게시판');
+    expect(html).toContain('free');
+    expect(html).toContain('전체 공개');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('게시판 저장');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {

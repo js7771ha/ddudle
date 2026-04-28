@@ -74,6 +74,18 @@ describe('admin nav', () => {
     expect(html).toContain('aria-current="page"');
   });
 
+  it('keeps the boards nav item active on nested board routes', () => {
+    const html = renderToStaticMarkup(
+      createElement(AdminNav, {
+        permissions: ['board.manage'],
+        currentPath: '/admin/boards/new',
+      }),
+    );
+
+    expect(html).toMatch(/data-admin-nav-item-active="true"[^>]*>.*href="\/admin\/boards"/);
+    expect(html).toContain('aria-current="page"');
+  });
+
   it('renders the admin shell frame markers around the nav and content canvas', () => {
     const html = renderToStaticMarkup(
       createElement(AdminShell, {
