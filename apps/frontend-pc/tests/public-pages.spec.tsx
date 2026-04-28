@@ -127,6 +127,42 @@ describe('frontend-pc public SSR pages', () => {
     });
   });
 
+  it('renders the board list middle ad only when the policy enables an existing list slot', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          slug: 'free',
+          name: '자유 게시판',
+          identityMode: 'NICKNAME',
+          writeRule: 'VERIFIED_MEMBER',
+        },
+        posts: Array.from({ length: 8 }, (_, index) => ({
+          id: `post-${index + 1}`,
+          title: `글 ${index + 1}`,
+          authorName: '작성자',
+          createdAt: '2026-04-16T12:00:00.000Z',
+          commentCount: 0,
+        })),
+        adPolicy: {
+          boardSlug: 'free',
+          boardTopAd: false,
+          boardListMiddleAd: true,
+          postTopAd: false,
+          postBottomAd: false,
+        },
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await BoardPage({
+        params: Promise.resolve({ slug: 'free' }),
+      }),
+    );
+
+    expect(html).toContain('board-list-middle-free');
+    expect(html).not.toContain('board-top-free');
+  });
+
   it('renders the post page with its comment thread', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({

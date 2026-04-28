@@ -6,7 +6,7 @@ type AdType = 'top' | 'sidebar' | 'inline' | 'content';
 
 interface AdBannerProps {
   type: AdType;
-  slot: PcAdSlot;
+  slot: PcAdSlot | string;
   className?: string;
   scriptHtml?: string;
 }
@@ -25,8 +25,8 @@ export function AdBanner({ type, slot, className = '', scriptHtml }: AdBannerPro
     inline: { width: '100%', height: '80px' },
     content: { width: '100%', minHeight: '150px', margin: '24px 0' },
   };
-  const slotId = AD_SLOTS.pc[slot];
-  const adsenseSlot = ADSENSE_SLOT_BY_POLICY[slot];
+  const slotId = AD_SLOTS.pc[slot as PcAdSlot] ?? slot;
+  const adsenseSlot = ADSENSE_SLOT_BY_POLICY[slot as PcAdSlot];
 
   return (
     <div

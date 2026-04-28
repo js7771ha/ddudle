@@ -38,17 +38,40 @@ export function getPublicBoards() {
 }
 
 export function getPublicBoardPage(slug: string) {
-  return createBoardApi(getApiBaseUrl()).getPublicBoardPage(slug, {
-    next: { revalidate: 30 },
-  });
+  return createBoardApi(getApiBaseUrl())
+    .getPublicBoardPage(slug, {
+      next: { revalidate: 30 },
+    })
+    .then((data) => ({
+      ...data,
+      adPolicy: normalizeBoardAdPolicy(data.adPolicy, data.board.slug),
+    }));
 }
 
 export function getPublicPostPage(postId: string) {
-  return createBoardApi(getApiBaseUrl()).getPublicPostPage(postId, {
-    next: { revalidate: 30 },
-  });
+  return createBoardApi(getApiBaseUrl())
+    .getPublicPostPage(postId, {
+      next: { revalidate: 30 },
+    })
+    .then((data) => ({
+      ...data,
+      adPolicy: normalizeBoardAdPolicy(data.adPolicy, data.post.board.slug),
+    }));
 }
 
 function getApiBaseUrl() {
   return getServerApiBaseUrl();
+}
+
+function normalizeBoardAdPolicy(policy: Partial<BoardAdPolicy> | undefined, boardSlug: string): BoardAdPolicy {
+  const { boardSlug: policyBoardSlug, ...rest } = policy ?? {};
+
+  return {
+    boardSlug: policyBoardSlug ?? boardSlug,
+    boardTopAd: false,
+    boardListMiddleAd: false,
+    postTopAd: false,
+    postBottomAd: false,
+    ...rest,
+  };
 }

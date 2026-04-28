@@ -42,6 +42,10 @@ export async function renderPostPage({
     return (
       <div style={{ background: 'var(--bg-main)', border: '1px solid var(--border)', borderRadius: '12px', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
         <article style={{ padding: '32px' }}>
+          {data.adPolicy.boardTopAd ? (
+            <AdBanner type="top" slot={`board-top-${data.post.board.slug}`} />
+          ) : null}
+
           <header style={{ borderBottom: '1px solid var(--border)', paddingBottom: '20px', marginBottom: '24px' }}>
             <div style={{ marginBottom: '12px' }}>
               <Link href={buildBoardHref(data.post.board)} style={{ fontSize: '13px', color: 'var(--primary)', fontWeight: 700, backgroundColor: 'var(--primary-bg)', padding: '4px 10px', borderRadius: '6px' }}>
@@ -64,14 +68,18 @@ export async function renderPostPage({
             </div>
           </header>
 
-          <AdBanner type="content" slot="postTop" />
+          {data.adPolicy.postTopAd ? (
+            <AdBanner type="content" slot="postTop" />
+          ) : null}
 
           <div style={{ fontSize: '13px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
             <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
             <div style={{ whiteSpace: 'pre-wrap', marginBottom: '40px' }}>{data.post.contentMarkdown}</div>
-            
-            <AdBanner type="content" slot="postInline" />
           </div>
+
+          {data.adPolicy.postBottomAd ? (
+            <AdBanner type="content" slot="postBottom" />
+          ) : null}
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', margin: '60px 0' }}>
             <button style={{ 
@@ -109,8 +117,6 @@ export async function renderPostPage({
               <span style={{ fontSize: '13px' }}>신고</span>
             </button>
           </div>
-          
-          <AdBanner type="content" slot="postBottom" />
         </article>
 
         <section style={{ background: 'var(--bg-sub)', padding: '32px', borderTop: '1px solid var(--border)' }}>
