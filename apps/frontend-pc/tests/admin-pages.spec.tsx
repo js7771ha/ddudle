@@ -218,6 +218,9 @@ describe('admin SSR pages', () => {
       status: 'active',
       permissions: ['board.manage'],
     });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
@@ -248,6 +251,12 @@ describe('admin SSR pages', () => {
     expect(html).toContain('자유게시판');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('게시판 저장');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {
+      cache: 'no-store',
+      headers: {
+        cookie: 'ddudle_session=opaque-session',
+      },
+    });
   });
 
   it('renders the ads page with shared admin page header and follow-up section', async () => {
