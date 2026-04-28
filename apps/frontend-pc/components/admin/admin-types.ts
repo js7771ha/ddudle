@@ -50,6 +50,12 @@ export type AdminBoardCreateResponse = {
   board: AdminBoard;
 };
 
+export type AdminBoardUpdateRequest = AdminBoardEditorInput;
+
+export type AdminBoardUpdateResponse = {
+  board: AdminBoard;
+};
+
 export type AdminBoardVisibilityResponse = {
   board: AdminBoard;
 };

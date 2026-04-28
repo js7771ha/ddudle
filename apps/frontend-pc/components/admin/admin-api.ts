@@ -3,6 +3,8 @@ import type {
   AdminBoard,
   AdminBoardCreateRequest,
   AdminBoardCreateResponse,
+  AdminBoardUpdateRequest,
+  AdminBoardUpdateResponse,
   AdminBoardVisibilityResponse,
 } from './admin-types';
 
@@ -70,6 +72,28 @@ export async function createAdminBoard(payload: AdminBoardCreateRequest): Promis
   }
 
   const data = await response.json() as AdminBoardCreateResponse;
+
+  return data.board;
+}
+
+export async function updateAdminBoard(
+  slug: string,
+  payload: AdminBoardUpdateRequest,
+): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 저장 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardUpdateResponse;
 
   return data.board;
 }

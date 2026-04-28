@@ -1,13 +1,15 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { updateAdminBoard } from './admin-api';
 import type { AdminBoard, AdminBoardEditorInput } from './admin-types';
 
 type BoardEditorFormProps = {
   mode: 'create' | 'edit';
   initialBoard?: AdminBoard;
   submitLabel: string;
-  onSubmit: (payload: AdminBoardEditorInput) => Promise<unknown>;
+  onSubmit?: (payload: AdminBoardEditorInput) => Promise<unknown>;
+  editSlug?: string;
 };
 
 const defaultBoardValues: AdminBoardEditorInput = {
@@ -28,11 +30,13 @@ export function BoardEditorForm({
   initialBoard,
   submitLabel,
   onSubmit,
+  editSlug,
 }: BoardEditorFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const values = initialBoard ?? defaultBoardValues;
+  const submitAction = resolveSubmitAction({ mode, onSubmit, initialBoard, editSlug });
 
   return (
     <form
@@ -57,8 +61,13 @@ export function BoardEditorForm({
         }
 
         startTransition(() => {
-          void onSubmit(payload)
-            .then(() => {
+          void submitAction(payload)
+            .then((result) => {
+              if (mode === 'edit' && isAdminBoard(result) && typeof window !== 'undefined') {
+                window.location.assign(`/admin/boards/${result.slug}`);
+                return;
+              }
+
               setNotice(mode === 'create' ? '게시판을 생성하는 중입니다.' : '게시판을 저장하는 중입니다.');
               setError(null);
             })
@@ -221,6 +230,36 @@ export function BoardEditorForm({
       </div>
     </form>
   );
+}
+
+function resolveSubmitAction({
+  mode,
+  onSubmit,
+  initialBoard,
+  editSlug,
+}: Pick<BoardEditorFormProps, 'mode' | 'onSubmit' | 'initialBoard' | 'editSlug'>) {
+  if (onSubmit) {
+    return onSubmit;
+  }
+
+  if (mode === 'edit') {
+    const boardSlug = editSlug ?? initialBoard?.slug;
+
+    if (!boardSlug) {
+      throw new Error('게시판 저장 경로를 확인할 수 없습니다.');
+    }
+
+    return (payload: AdminBoardEditorInput) => updateAdminBoard(boardSlug, payload);
+  }
+
+  throw new Error('게시판 저장 핸들러가 설정되지 않았습니다.');
+}
+
+function isAdminBoard(value: unknown): value is AdminBoard {
+  return typeof value === 'object'
+    && value !== null
+    && 'slug' in value
+    && typeof value.slug === 'string';
 }
 
 function readBoardEditorPayload(formData: FormData): AdminBoardEditorInput {
