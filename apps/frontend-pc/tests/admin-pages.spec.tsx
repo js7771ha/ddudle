@@ -183,8 +183,10 @@ describe('admin SSR pages', () => {
 
     expect(html).toContain('등록된 게시판');
     expect(html).toContain('새 게시판 추가');
+    expect(html).toContain('href="/admin/boards/new"');
     expect(html).toContain('자유게시판');
     expect(html).toContain('수정');
+    expect(html).toContain('href="/admin/boards/free"');
     expect(html).toContain('숨김');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
       cache: 'no-store',
