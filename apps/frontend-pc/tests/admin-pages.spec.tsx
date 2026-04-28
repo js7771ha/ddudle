@@ -190,6 +190,8 @@ describe('admin SSR pages', () => {
     expect(html).toContain('수정');
     expect(html).toContain('href="/admin/boards/free"');
     expect(html).toContain('숨김');
+    expect(html).not.toContain('data-board-policy-panel');
+    expect(html).not.toContain('data-board-policy-form');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
       cache: 'no-store',
       headers: {
@@ -257,9 +259,12 @@ describe('admin SSR pages', () => {
     expect(html).toContain('data-admin-section');
     expect(html).toContain('게시판 상세');
     expect(html).toContain('자유게시판');
-    expect(html).toContain('free');
-    expect(html).toContain('전체 공개');
     expect(html).toContain('data-board-editor-form="true"');
+    expect(html).toContain('name="slug"');
+    expect(html).toContain('value="free"');
+    expect(html).toContain('<option value="PUBLIC" selected="">전체 공개</option>');
+    expect(html).toContain('name="showTopAd"');
+    expect(html).toContain('name="showListMiddleAd"');
     expect(html).toContain('게시판 저장');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {
       cache: 'no-store',
