@@ -1,5 +1,10 @@
 import { getClientApiBaseUrl, getServerApiBaseUrl } from '../../lib/runtime-config';
-import type { AdminBoard, AdminBoardVisibilityResponse } from './admin-types';
+import type {
+  AdminBoard,
+  AdminBoardCreateRequest,
+  AdminBoardCreateResponse,
+  AdminBoardVisibilityResponse,
+} from './admin-types';
 
 export async function fetchAdminJson<T>(path: string): Promise<T> {
   const cookieHeader = await readCookieHeader();
@@ -46,6 +51,25 @@ export async function updateAdminBoardVisibility(slug: string, isActive: boolean
   }
 
   const data = await response.json() as AdminBoardVisibilityResponse;
+
+  return data.board;
+}
+
+export async function createAdminBoard(payload: AdminBoardCreateRequest): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 생성 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardCreateResponse;
 
   return data.board;
 }

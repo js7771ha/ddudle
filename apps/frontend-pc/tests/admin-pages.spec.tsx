@@ -200,7 +200,7 @@ describe('admin SSR pages', () => {
     });
   });
 
-  it.fails('신규 게시판 페이지가 편집 폼과 저장 액션을 렌더링한다', async () => {
+  it('신규 게시판 페이지가 편집 폼과 저장 액션을 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
       id: 'admin-1',
       nickname: 'operator',
@@ -208,7 +208,6 @@ describe('admin SSR pages', () => {
       permissions: ['board.manage'],
     });
 
-    // @ts-expect-error Contract-first test: the new board page is added in a later task.
     const { default: AdminBoardNewPage } = await import('../app/admin/boards/new/page');
     const html = renderToStaticMarkup(await AdminBoardNewPage());
 

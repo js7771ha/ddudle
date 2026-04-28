@@ -23,11 +23,30 @@ export type AdminBoard = {
   showBottomAd: boolean;
 };
 
+export type AdminBoardEditorInput = {
+  name: string;
+  slug: string;
+  sortOrder: number;
+  isActive: boolean;
+  identityMode: IdentityMode;
+  readRule: AccessRule;
+  writeRule: WriteRule;
+  showTopAd: boolean;
+  showListMiddleAd: boolean;
+  showBottomAd: boolean;
+};
+
 export type AdminBoardsResponse = {
   items: AdminBoard[];
 };
 
 export type AdminBoardDetailResponse = {
+  board: AdminBoard;
+};
+
+export type AdminBoardCreateRequest = AdminBoardEditorInput;
+
+export type AdminBoardCreateResponse = {
   board: AdminBoard;
 };
 
