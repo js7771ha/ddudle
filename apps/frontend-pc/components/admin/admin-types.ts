@@ -27,6 +27,10 @@ export type AdminBoardsResponse = {
   items: AdminBoard[];
 };
 
+export type AdminBoardDetailResponse = {
+  board: AdminBoard;
+};
+
 export type AdminMember = {
   id: string;
   email: string;

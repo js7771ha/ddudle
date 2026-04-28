@@ -51,6 +51,7 @@ describe('admin nav', () => {
     expect(html).toContain('data-admin-nav');
     expect(html).toContain('data-admin-nav-item-active');
     expect(html).toContain('게시판 관리');
+    expect(html).toContain('href="/admin/boards"');
     expect(html).not.toContain('회원 관리');
     expect(html).not.toContain('신고 검토');
     expect(html).not.toContain('광고 정책');
@@ -102,7 +103,7 @@ describe('admin nav', () => {
     expect(notFoundMock).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks active members without board permissions from the board admin page', async () => {
+  it('blocks active members without board permissions from the board admin hub page', async () => {
     getSessionUserMock.mockResolvedValueOnce(createSessionUser({
       permissions: ['member.manage'],
     }));
