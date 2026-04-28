@@ -31,6 +31,10 @@ export type AdminBoardDetailResponse = {
   board: AdminBoard;
 };
 
+export type AdminBoardVisibilityResponse = {
+  board: AdminBoard;
+};
+
 export type AdminMember = {
   id: string;
   email: string;

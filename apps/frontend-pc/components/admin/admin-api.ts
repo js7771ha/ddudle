@@ -1,6 +1,5 @@
-import 'server-only';
-import { cookies } from 'next/headers';
-import { getServerApiBaseUrl } from '../../lib/runtime-config';
+import { getClientApiBaseUrl, getServerApiBaseUrl } from '../../lib/runtime-config';
+import type { AdminBoard, AdminBoardVisibilityResponse } from './admin-types';
 
 export async function fetchAdminJson<T>(path: string): Promise<T> {
   const cookieHeader = await readCookieHeader();
@@ -17,6 +16,7 @@ export async function fetchAdminJson<T>(path: string): Promise<T> {
 }
 
 async function readCookieHeader() {
+  const { cookies } = await import('next/headers');
   const store = await cookies();
   const entries = store.getAll();
 
@@ -29,4 +29,23 @@ async function readCookieHeader() {
 
 function getApiBaseUrl() {
   return getServerApiBaseUrl();
+}
+
+export async function updateAdminBoardVisibility(slug: string, isActive: boolean): Promise<AdminBoard> {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}/visibility`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ isActive }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`게시판 ${isActive ? '복구' : '숨김'} 실패 (${response.status})`);
+  }
+
+  const data = await response.json() as AdminBoardVisibilityResponse;
+
+  return data.board;
 }
