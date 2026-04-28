@@ -63,4 +63,5 @@ export type PublicPostPageResponse = {
     };
   };
   comments: PublicComment[];
+  adPolicy: BoardAdPolicy;
 };
