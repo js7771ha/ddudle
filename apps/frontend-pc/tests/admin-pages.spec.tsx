@@ -171,9 +171,10 @@ describe('admin SSR pages', () => {
             identityMode: 'NICKNAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
-            showTopAd: true,
-            showListMiddleAd: false,
-            showBottomAd: true,
+            boardTopAd: true,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: true,
           },
         ],
       }),
@@ -190,6 +191,8 @@ describe('admin SSR pages', () => {
     expect(html).toContain('수정');
     expect(html).toContain('href="/admin/boards/free"');
     expect(html).toContain('숨김');
+    expect(html).toContain('게시판 광고: 상단 노출 / 리스트 숨김');
+    expect(html).toContain('본문 광고: 상단 숨김 / 하단 노출');
     expect(html).not.toContain('data-board-policy-panel');
     expect(html).not.toContain('data-board-policy-form');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
@@ -239,9 +242,10 @@ describe('admin SSR pages', () => {
           identityMode: 'NICKNAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: true,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: true,
+          postBottomAd: false,
         },
       }),
     );
@@ -261,8 +265,16 @@ describe('admin SSR pages', () => {
     expect(html).toContain('name="slug"');
     expect(html).toContain('value="free"');
     expect(html).toContain('<option value="PUBLIC" selected="">전체 공개</option>');
-    expect(html).toContain('name="showTopAd"');
-    expect(html).toContain('name="showListMiddleAd"');
+    expect(html).toContain('게시판 광고');
+    expect(html).toContain('본문 광고');
+    expect(html).toContain('게시판 상단');
+    expect(html).toContain('게시판 리스트');
+    expect(html).toContain('본문 상단');
+    expect(html).toContain('본문 하단');
+    expect(html).toContain('name="boardTopAd"');
+    expect(html).toContain('name="boardListMiddleAd"');
+    expect(html).toContain('name="postTopAd"');
+    expect(html).toContain('name="postBottomAd"');
     expect(html).toContain('게시판 저장');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {
       cache: 'no-store',

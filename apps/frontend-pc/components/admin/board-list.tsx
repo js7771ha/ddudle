@@ -100,9 +100,12 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
                   </td>
                   <td style={tableCellStyle}>
                     <div style={{ display: 'grid', gap: '4px' }}>
-                      <span style={summaryTextStyle}>상단: {getExposureLabel(board.showTopAd)}</span>
-                      <span style={summaryTextStyle}>목록 중간: {getExposureLabel(board.showListMiddleAd)}</span>
-                      <span style={summaryTextStyle}>하단: {getExposureLabel(board.showBottomAd)}</span>
+                      <span style={summaryTextStyle}>
+                        게시판 광고: 상단 {getExposureLabel(board.boardTopAd)} / 리스트 {getExposureLabel(board.boardListMiddleAd)}
+                      </span>
+                      <span style={summaryTextStyle}>
+                        본문 광고: 상단 {getExposureLabel(board.postTopAd)} / 하단 {getExposureLabel(board.postBottomAd)}
+                      </span>
                     </div>
                   </td>
                   <td style={tableCellStyle}>

@@ -18,9 +18,10 @@ export type AdminBoard = {
   identityMode: IdentityMode;
   readRule: AccessRule;
   writeRule: WriteRule;
-  showTopAd: boolean;
-  showListMiddleAd: boolean;
-  showBottomAd: boolean;
+  boardTopAd: boolean;
+  boardListMiddleAd: boolean;
+  postTopAd: boolean;
+  postBottomAd: boolean;
 };
 
 export type AdminBoardEditorInput = {
@@ -31,9 +32,10 @@ export type AdminBoardEditorInput = {
   identityMode: IdentityMode;
   readRule: AccessRule;
   writeRule: WriteRule;
-  showTopAd: boolean;
-  showListMiddleAd: boolean;
-  showBottomAd: boolean;
+  boardTopAd: boolean;
+  boardListMiddleAd: boolean;
+  postTopAd: boolean;
+  postBottomAd: boolean;
 };
 
 export type AdminBoardsResponse = {
