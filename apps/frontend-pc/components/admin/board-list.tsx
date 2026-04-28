@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { updateAdminBoardVisibility } from './admin-api';
 import { AdminBadge } from './admin-badge';
 import type { AdminBoard } from './admin-types';
@@ -15,7 +15,6 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   if (boards.length === 0) {
     return (
@@ -64,7 +63,7 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
           </thead>
           <tbody>
             {boards.map((board) => {
-              const isRowPending = isPending && pendingSlug === board.slug;
+              const isRowPending = pendingSlug === board.slug;
 
               return (
                 <tr
@@ -116,29 +115,27 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
                         disabled={isRowPending}
                         onClick={() => {
                           setPendingSlug(board.slug);
-                          startTransition(() => {
-                            void updateAdminBoardVisibility(board.slug, !board.isActive)
-                              .then((updatedBoard) => {
-                                setBoards((currentBoards) => currentBoards.map((currentBoard) => (
-                                  currentBoard.slug === updatedBoard.slug ? updatedBoard : currentBoard
-                                )));
-                                setNotice(
-                                  `${updatedBoard.name} 게시판을 ${updatedBoard.isActive ? '복구' : '숨김'}했습니다.`,
-                                );
-                                setError(null);
-                              })
-                              .catch((caughtError: unknown) => {
-                                setError(
-                                  caughtError instanceof Error
-                                    ? caughtError.message
-                                    : '게시판 상태 변경에 실패했습니다.',
-                                );
-                                setNotice(null);
-                              })
-                              .finally(() => {
-                                setPendingSlug(null);
-                              });
-                          });
+                          void updateAdminBoardVisibility(board.slug, !board.isActive)
+                            .then((updatedBoard) => {
+                              setBoards((currentBoards) => currentBoards.map((currentBoard) => (
+                                currentBoard.slug === updatedBoard.slug ? updatedBoard : currentBoard
+                              )));
+                              setNotice(
+                                `${updatedBoard.name} 게시판을 ${updatedBoard.isActive ? '복구' : '숨김'}했습니다.`,
+                              );
+                              setError(null);
+                            })
+                            .catch((caughtError: unknown) => {
+                              setError(
+                                caughtError instanceof Error
+                                  ? caughtError.message
+                                  : '게시판 상태 변경에 실패했습니다.',
+                              );
+                              setNotice(null);
+                            })
+                            .finally(() => {
+                              setPendingSlug(null);
+                            });
                         }}
                         style={{
                           ...primaryActionStyle,
