@@ -120,9 +120,10 @@ describe('admin authorization', () => {
           identityMode: 'REAL_NAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: false,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: false,
         }),
       ]),
     });
@@ -140,9 +141,10 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'notices',
         identityMode: 'PUBLIC_ANONYMOUS',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
   });
@@ -186,9 +188,10 @@ describe('admin authorization', () => {
         identityMode: 'NICKNAME',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: false,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
   });
@@ -225,9 +228,10 @@ describe('admin authorization', () => {
         identityMode: 'PUBLIC_ANONYMOUS',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: false,
-        showBottomAd: true,
+        boardTopAd: true,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
 
@@ -244,9 +248,10 @@ describe('admin authorization', () => {
         sortOrder: 8,
         policy: expect.objectContaining({
           identityMode: 'PUBLIC_ANONYMOUS',
-          showTopAd: true,
-          showListMiddleAd: false,
-          showBottomAd: true,
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: true,
         }),
       }),
     );
@@ -293,9 +298,10 @@ describe('admin authorization', () => {
         identityMode: 'REAL_NAME',
         readRule: 'PUBLIC',
         writeRule: 'VERIFIED_MEMBER',
-        showTopAd: true,
-        showListMiddleAd: true,
-        showBottomAd: false,
+        boardTopAd: true,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
       }),
     );
 
@@ -314,9 +320,10 @@ describe('admin authorization', () => {
           identityMode: 'REAL_NAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
-          showTopAd: true,
-          showListMiddleAd: true,
-          showBottomAd: false,
+          boardTopAd: true,
+          boardListMiddleAd: true,
+          postTopAd: false,
+          postBottomAd: false,
         }),
       }),
     );
@@ -410,9 +417,10 @@ describe('admin authorization', () => {
         name: 'Board Core Only Renamed',
         sortOrder: 9,
         identityMode: 'PUBLIC_ANONYMOUS',
-        showTopAd: false,
-        showListMiddleAd: true,
-        showBottomAd: true,
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
   });
@@ -454,9 +462,10 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-policy-merge',
         identityMode: 'NICKNAME',
-        showTopAd: true,
-        showListMiddleAd: false,
-        showBottomAd: true,
+        boardTopAd: true,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: true,
       }),
     );
   });
