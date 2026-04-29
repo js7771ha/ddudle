@@ -24,7 +24,7 @@ export default async function AdminBoardsPage() {
       <AdminPageHeader
         eyebrow="운영"
         title="게시판 관리"
-        description="게시판 운영 허브에서 상태, 노출 정책, 광고 요약을 빠르게 훑고 수정 또는 숨김 조치를 바로 실행합니다."
+        description="1depth부터 3depth 리프까지 한 허브에서 경로, depth, 정책, 광고 요약을 확인하고 수정 또는 숨김 조치를 바로 실행합니다."
         actions={(
           <Link
             href="/admin/boards/new"
@@ -47,7 +47,7 @@ export default async function AdminBoardsPage() {
       />
       <AdminSection
         title="등록된 게시판"
-        description="정렬 순서와 정책 요약을 한 줄로 확인하고, 상세 수정과 숨김·복구 액션을 분리해서 운영합니다."
+        description="트리 위치와 pathSlug를 함께 확인하고, 상세 수정, 하위 추가, 숨김·복구 액션을 분리해서 운영합니다."
       >
         <BoardList boards={response.items} />
       </AdminSection>

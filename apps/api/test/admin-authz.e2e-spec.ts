@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
 import { IdentityMode, UserStatus } from '@prisma/client';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -39,7 +40,7 @@ describe('admin authorization', () => {
 
   it('rejects board policy updates without board.manage permission', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'free',
         name: 'Free Board',
         policy: {
@@ -49,7 +50,7 @@ describe('admin authorization', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-operator');
@@ -82,7 +83,7 @@ describe('admin authorization', () => {
 
   it('allows board operators to list boards and update policy', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'notices',
         name: 'Notices',
         sortOrder: 1,
@@ -97,7 +98,7 @@ describe('admin authorization', () => {
             postBottomAd: false,
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-manager');
@@ -116,6 +117,9 @@ describe('admin authorization', () => {
           id: expect.any(Number),
           slug: 'notices',
           name: 'Notices',
+          depth: 1,
+          parentId: null,
+          pathSlug: 'notices',
           isActive: true,
           sortOrder: 1,
           identityMode: 'REAL_NAME',
@@ -152,7 +156,7 @@ describe('admin authorization', () => {
 
   it('allows board operators to fetch single board detail', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'board-detail',
         name: 'Board Detail',
         sortOrder: 4,
@@ -168,7 +172,7 @@ describe('admin authorization', () => {
             postBottomAd: false,
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-detail-operator');
@@ -185,6 +189,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-detail',
         name: 'Board Detail',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-detail',
         isActive: true,
         sortOrder: 4,
         identityMode: 'NICKNAME',
@@ -210,6 +217,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'board-create',
         name: 'Board Create',
+        depth: 1,
+        parentId: null,
         isActive: true,
         sortOrder: 8,
         identityMode: IdentityMode.PUBLIC_ANONYMOUS,
@@ -226,6 +235,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-create',
         name: 'Board Create',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-create',
         isActive: true,
         sortOrder: 8,
         identityMode: 'PUBLIC_ANONYMOUS',
@@ -239,7 +251,7 @@ describe('admin authorization', () => {
     );
 
     const storedBoard = await prisma.board.findUnique({
-      where: { slug: 'board-create' },
+      where: { pathSlug: 'board-create' },
       include: { policy: true },
     });
 
@@ -247,6 +259,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-create',
         name: 'Board Create',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-create',
         isActive: true,
         sortOrder: 8,
         policy: expect.objectContaining({
@@ -260,14 +275,146 @@ describe('admin authorization', () => {
     );
   });
 
-  it('allows board operators to update board core fields and policy fields', async () => {
-    await prisma.board.create({
+  it('allows board operators to create nested boards with derived pathSlug', async () => {
+    const parent = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'community-admin',
+        name: 'Community Admin',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      }),
+    });
+    const operator = await createUser(prisma, 'board-create-nested-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const response = await request(app.getHttpServer())
+      .post('/admin/boards')
+      .set('Cookie', cookie)
+      .send({
+        slug: 'free-admin',
+        name: 'Free Admin',
+        depth: 2,
+        parentId: Number(parent.id),
+        isActive: true,
+        sortOrder: 9,
+        identityMode: IdentityMode.NICKNAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: false,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.board).toEqual(
+      expect.objectContaining({
+        slug: 'free-admin',
+        name: 'Free Admin',
+        depth: 2,
+        parentId: Number(parent.id),
+        pathSlug: 'community-admin/free-admin',
+        isActive: true,
+        sortOrder: 9,
+        identityMode: 'NICKNAME',
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+      }),
+    );
+  });
+
+  it('rejects invalid board tree relationships on create', async () => {
+    const root = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'tree-root',
+        name: 'Tree Root',
+      }),
+    });
+    const child = await prisma.board.create({
       data: {
+        slug: 'tree-child',
+        depth: 2,
+        parentId: root.id,
+        pathSlug: 'tree-root/tree-child',
+        name: 'Tree Child',
+      },
+    });
+    const operator = await createUser(prisma, 'board-tree-invalid-operator');
+    const cookie = await loginAs(app, operator.email, operator.password);
+
+    await assignPermission(prisma, operator.id, 'board.manage');
+
+    const invalidCases = [
+      {
+        body: {
+          slug: 'invalid-depth1-parent',
+          name: 'Invalid Depth1 Parent',
+          depth: 1,
+          parentId: Number(root.id),
+        },
+      },
+      {
+        body: {
+          slug: 'invalid-depth2-rootless',
+          name: 'Invalid Depth2 Rootless',
+          depth: 2,
+          parentId: null,
+        },
+      },
+      {
+        body: {
+          slug: 'invalid-depth3-parent',
+          name: 'Invalid Depth3 Parent',
+          depth: 3,
+          parentId: Number(root.id),
+        },
+      },
+      {
+        body: {
+          slug: 'invalid-depth4',
+          name: 'Invalid Depth4',
+          depth: 4,
+          parentId: Number(child.id),
+        },
+      },
+    ];
+
+    for (const invalidCase of invalidCases) {
+      const response = await request(app.getHttpServer())
+        .post('/admin/boards')
+        .set('Cookie', cookie)
+        .send({
+          ...invalidCase.body,
+          isActive: true,
+          sortOrder: 0,
+          identityMode: IdentityMode.NICKNAME,
+          readRule: 'PUBLIC',
+          writeRule: 'VERIFIED_MEMBER',
+          boardTopAd: false,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: false,
+        });
+
+      expect(response.status).toBe(400);
+    }
+  });
+
+  it('allows board operators to update mutable board core fields and policy fields', async () => {
+    await prisma.board.create({
+      data: rootBoardInput({
         slug: 'board-update-source',
         name: 'Board Update Source',
         sortOrder: 2,
         isActive: true,
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-update-operator');
@@ -279,7 +426,6 @@ describe('admin authorization', () => {
       .patch('/admin/boards/board-update-source')
       .set('Cookie', cookie)
       .send({
-        slug: 'board-update-target',
         name: 'Board Update Target',
         sortOrder: 5,
         isActive: false,
@@ -295,8 +441,11 @@ describe('admin authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.board).toEqual(
       expect.objectContaining({
-        slug: 'board-update-target',
+        slug: 'board-update-source',
         name: 'Board Update Target',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-update-source',
         isActive: false,
         sortOrder: 5,
         identityMode: 'REAL_NAME',
@@ -310,13 +459,13 @@ describe('admin authorization', () => {
     );
 
     const storedBoard = await prisma.board.findUnique({
-      where: { slug: 'board-update-target' },
+      where: { pathSlug: 'board-update-source' },
       include: { policy: true },
     });
 
     expect(storedBoard).toEqual(
       expect.objectContaining({
-        slug: 'board-update-target',
+        slug: 'board-update-source',
         name: 'Board Update Target',
         isActive: false,
         sortOrder: 5,
@@ -335,7 +484,7 @@ describe('admin authorization', () => {
 
   it('allows board operators to hide and restore a board', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'board-visibility',
         name: 'Board Visibility',
         isActive: true,
@@ -346,7 +495,7 @@ describe('admin authorization', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-visibility-operator');
@@ -383,7 +532,7 @@ describe('admin authorization', () => {
 
   it('preserves existing policy when only core board fields are updated', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'board-core-only',
         name: 'Board Core Only',
         sortOrder: 3,
@@ -399,7 +548,7 @@ describe('admin authorization', () => {
             postBottomAd: true,
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-core-only-operator');
@@ -432,7 +581,7 @@ describe('admin authorization', () => {
 
   it('merges a single policy field update without resetting the remaining fields', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'board-policy-merge',
         name: 'Board Policy Merge',
         sortOrder: 10,
@@ -448,7 +597,7 @@ describe('admin authorization', () => {
             postBottomAd: false,
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-policy-merge-operator');
@@ -488,6 +637,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'board-denied',
         name: 'Board Denied',
+        depth: 1,
+        parentId: null,
         isActive: true,
         sortOrder: 0,
         identityMode: IdentityMode.NICKNAME,
@@ -502,14 +653,14 @@ describe('admin authorization', () => {
     expect(response.status).toBe(403);
   });
 
-  it('rejects invalid board slugs on create and update', async () => {
+  it('rejects invalid board slugs on create and immutable tree fields on update', async () => {
     const operator = await createUser(prisma, 'board-invalid-slug-operator');
     const cookie = await loginAs(app, operator.email, operator.password);
 
     await assignPermission(prisma, operator.id, 'board.manage');
 
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'valid-board',
         name: 'Valid Board',
         policy: {
@@ -519,7 +670,7 @@ describe('admin authorization', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const createResponse = await request(app.getHttpServer())
@@ -528,6 +679,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'invalid/board',
         name: 'Invalid Board',
+        depth: 1,
+        parentId: null,
         isActive: true,
         sortOrder: 1,
         identityMode: IdentityMode.NICKNAME,
@@ -545,15 +698,24 @@ describe('admin authorization', () => {
       .patch('/admin/boards/valid-board')
       .set('Cookie', cookie)
       .send({
-        slug: 'still/invalid',
+        slug: 'still-invalid',
+        depth: 2,
+        parentId: 999999,
       });
 
     expect(updateResponse.status).toBe(400);
+    expect(updateResponse.body.message).toEqual(
+      expect.arrayContaining([
+        'property slug should not exist',
+        'property depth should not exist',
+        'property parentId should not exist',
+      ]),
+    );
   });
 
   it('rejects duplicate board slugs with a conflict response', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'board-duplicate',
         name: 'Board Duplicate Existing',
         policy: {
@@ -563,7 +725,7 @@ describe('admin authorization', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const operator = await createUser(prisma, 'board-duplicate-operator');
@@ -577,6 +739,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'board-duplicate',
         name: 'Board Duplicate New',
+        depth: 1,
+        parentId: null,
         isActive: true,
         sortOrder: 3,
         identityMode: IdentityMode.NICKNAME,
@@ -591,30 +755,45 @@ describe('admin authorization', () => {
     expect(response.status).toBe(409);
   });
 
-  it('rejects duplicate board slugs on update', async () => {
-    await prisma.board.create({
-      data: {
-        slug: 'duplicate-source',
-        name: 'Duplicate Source',
-      },
+  it('rejects duplicate board slugs under the same parent', async () => {
+    const parent = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'duplicate-parent',
+        name: 'Duplicate Parent',
+      }),
     });
     await prisma.board.create({
       data: {
-        slug: 'duplicate-target',
-        name: 'Duplicate Target',
+        slug: 'duplicate-child',
+        depth: 2,
+        parentId: parent.id,
+        pathSlug: 'duplicate-parent/duplicate-child',
+        name: 'Duplicate Child',
       },
     });
 
-    const operator = await createUser(prisma, 'board-duplicate-update-operator');
+    const operator = await createUser(prisma, 'board-duplicate-child-operator');
     const cookie = await loginAs(app, operator.email, operator.password);
 
     await assignPermission(prisma, operator.id, 'board.manage');
 
     const response = await request(app.getHttpServer())
-      .patch('/admin/boards/duplicate-target')
+      .post('/admin/boards')
       .set('Cookie', cookie)
       .send({
-        slug: 'duplicate-source',
+        slug: 'duplicate-child',
+        name: 'Duplicate Child Again',
+        depth: 2,
+        parentId: Number(parent.id),
+        isActive: true,
+        sortOrder: 1,
+        identityMode: IdentityMode.NICKNAME,
+        readRule: 'PUBLIC',
+        writeRule: 'VERIFIED_MEMBER',
+        boardTopAd: false,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: false,
       });
 
     expect(response.status).toBe(409);
@@ -695,7 +874,7 @@ describe('admin authorization', () => {
 
   it('allows moderation operators to list open reports', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: `report-admin-${Date.now()}`,
         name: 'Report Admin Board',
         policy: {
@@ -705,7 +884,7 @@ describe('admin authorization', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
     const author = await createUser(prisma, 'report-author');
     const reporter = await createUser(prisma, 'reporter-user');
@@ -770,6 +949,17 @@ describe('admin authorization', () => {
     });
   });
 });
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
+}
 
 async function createUser(prisma: PrismaService, nicknamePrefix: string) {
   const suffix = `${nicknamePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;

@@ -15,6 +15,7 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const orderedBoards = orderBoardsForTree(boards);
 
   if (boards.length === 0) {
     return (
@@ -62,8 +63,8 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
             </tr>
           </thead>
           <tbody>
-            {boards.map((board) => {
-              const isRowPending = pendingSlug === board.slug;
+            {orderedBoards.map((board) => {
+              const isRowPending = pendingSlug === board.pathSlug;
 
               return (
                 <tr
@@ -75,13 +76,27 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
                   }}
                 >
                   <td style={tableCellStyle}>
-                    <div style={{ display: 'grid', gap: '4px' }}>
-                      <strong style={{ fontSize: '14px', color: '#0f172a' }}>{board.name}</strong>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gap: '4px',
+                        paddingLeft: `${Math.max(board.depth - 1, 0) * 18}px`,
+                      }}
+                    >
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                        <span style={depthBadgeStyle}>{board.depth}depth</span>
+                        {board.depth > 1 ? <span style={treeBranchStyle}>└</span> : null}
+                        <strong style={{ fontSize: '14px', color: '#0f172a' }}>{board.name}</strong>
+                      </div>
+                      <code style={pathCodeStyle}>{board.pathSlug}</code>
                       <span style={subtleMetaStyle}>보드 ID {board.id}</span>
                     </div>
                   </td>
                   <td style={tableCellStyle}>
-                    <code style={slugCodeStyle}>{board.slug}</code>
+                    <div style={{ display: 'grid', gap: '6px' }}>
+                      <code style={slugCodeStyle}>{board.slug}</code>
+                      <span style={subtleMetaStyle}>path: {board.pathSlug}</span>
+                    </div>
                   </td>
                   <td style={tableCellStyle}>
                     <div data-board-status-badge="true">
@@ -110,18 +125,23 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
                   </td>
                   <td style={tableCellStyle}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      <Link href={`/admin/boards/${board.slug}`} style={secondaryActionStyle}>
+                      <Link href={`/admin/boards/${encodeURIComponent(board.pathSlug)}`} style={secondaryActionStyle}>
                         수정
                       </Link>
+                      {board.depth < 3 ? (
+                        <Link href={`/admin/boards/new?parentId=${board.id}`} style={secondaryActionStyle}>
+                          하위 추가
+                        </Link>
+                      ) : null}
                       <button
                         type="button"
                         disabled={isRowPending}
                         onClick={() => {
-                          setPendingSlug(board.slug);
-                          void updateAdminBoardVisibility(board.slug, !board.isActive)
+                          setPendingSlug(board.pathSlug);
+                          void updateAdminBoardVisibility(board.pathSlug, !board.isActive)
                             .then((updatedBoard) => {
                               setBoards((currentBoards) => currentBoards.map((currentBoard) => (
-                                currentBoard.slug === updatedBoard.slug ? updatedBoard : currentBoard
+                                currentBoard.pathSlug === updatedBoard.pathSlug ? updatedBoard : currentBoard
                               )));
                               setNotice(
                                 `${updatedBoard.name} 게시판을 ${updatedBoard.isActive ? '복구' : '숨김'}했습니다.`,
@@ -157,6 +177,43 @@ export function BoardList({ boards: initialBoards }: BoardListProps) {
       </div>
     </div>
   );
+}
+
+function orderBoardsForTree(boards: AdminBoard[]) {
+  const childrenByParent = new Map<number | null, AdminBoard[]>();
+
+  for (const board of boards) {
+    const currentGroup = childrenByParent.get(board.parentId) ?? [];
+    currentGroup.push(board);
+    childrenByParent.set(board.parentId, currentGroup);
+  }
+
+  const ordered: AdminBoard[] = [];
+  const visited = new Set<number>();
+
+  function visit(parentId: number | null) {
+    const children = childrenByParent.get(parentId) ?? [];
+
+    for (const board of children) {
+      if (visited.has(board.id)) {
+        continue;
+      }
+
+      visited.add(board.id);
+      ordered.push(board);
+      visit(board.id);
+    }
+  }
+
+  visit(null);
+
+  for (const board of boards) {
+    if (!visited.has(board.id)) {
+      ordered.push(board);
+    }
+  }
+
+  return ordered;
 }
 
 function getBoardStatusBadge(isActive: boolean) {
@@ -237,6 +294,23 @@ const subtleMetaStyle = {
   color: '#667085',
 };
 
+const depthBadgeStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '3px 8px',
+  borderRadius: '999px',
+  background: '#eff6ff',
+  color: '#1d4ed8',
+  fontSize: '11px',
+  fontWeight: 800,
+};
+
+const treeBranchStyle = {
+  fontSize: '13px',
+  color: '#94a3b8',
+  fontWeight: 700,
+};
+
 const slugCodeStyle = {
   display: 'inline-flex',
   alignItems: 'center',
@@ -246,6 +320,18 @@ const slugCodeStyle = {
   color: '#334155',
   fontSize: '12px',
   fontWeight: 700,
+};
+
+const pathCodeStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  width: 'fit-content',
+  padding: '4px 8px',
+  borderRadius: '10px',
+  background: '#f8fafc',
+  color: '#475467',
+  fontSize: '12px',
+  fontWeight: 600,
 };
 
 const summaryTextStyle = {

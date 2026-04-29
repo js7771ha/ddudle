@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionUser } from '../lib/auth';
 import { AuthGateMessage } from '../components/forms/auth-gate-message';
 import MyPage from '../app/mypage/page';
-import PostPage from '../app/posts/[postId]/page';
+import PostPage from '../app/[boardSlug]/posts/[postId]/page';
 import WritePage from '../app/write/[boardSlug]/page';
 import { getSessionUser } from '../lib/auth';
 import {
@@ -113,6 +113,7 @@ describe('auth guards', () => {
           board: {
             slug: 'free',
             name: '자유 게시판',
+            pathSlug: 'free',
           },
         },
         comments: [],
@@ -122,7 +123,7 @@ describe('auth guards', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: '1' }),
+        params: Promise.resolve({ boardSlug: 'free', postId: '1' }),
       }),
     );
 
@@ -145,6 +146,7 @@ describe('auth guards', () => {
           board: {
             slug: 'free',
             name: '자유 게시판',
+            pathSlug: 'free',
           },
         },
         comments: [],
@@ -154,7 +156,7 @@ describe('auth guards', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: '1' }),
+        params: Promise.resolve({ boardSlug: 'free', postId: '1' }),
       }),
     );
 

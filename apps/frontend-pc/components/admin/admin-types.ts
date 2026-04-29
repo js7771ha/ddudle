@@ -11,6 +11,9 @@ export type MemberStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
 
 export type AdminBoard = {
   id: number;
+  depth: number;
+  parentId: number | null;
+  pathSlug: string;
   slug: string;
   name: string;
   isActive: boolean;
@@ -24,7 +27,7 @@ export type AdminBoard = {
   postBottomAd: boolean;
 };
 
-export type AdminBoardEditorInput = {
+export type AdminBoardEditorValues = {
   name: string;
   slug: string;
   sortOrder: number;
@@ -37,6 +40,8 @@ export type AdminBoardEditorInput = {
   postTopAd: boolean;
   postBottomAd: boolean;
 };
+
+export type AdminBoardEditableFields = Omit<AdminBoardEditorValues, 'slug'>;
 
 export type AdminBoardsResponse = {
   items: AdminBoard[];
@@ -46,13 +51,16 @@ export type AdminBoardDetailResponse = {
   board: AdminBoard;
 };
 
-export type AdminBoardCreateRequest = AdminBoardEditorInput;
+export type AdminBoardCreateRequest = AdminBoardEditorValues & {
+  depth: number;
+  parentId: number | null;
+};
 
 export type AdminBoardCreateResponse = {
   board: AdminBoard;
 };
 
-export type AdminBoardUpdateRequest = AdminBoardEditorInput;
+export type AdminBoardUpdateRequest = AdminBoardEditableFields;
 
 export type AdminBoardUpdateResponse = {
   board: AdminBoard;

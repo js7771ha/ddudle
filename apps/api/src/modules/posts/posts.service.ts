@@ -22,8 +22,10 @@ export class PostsService {
   ) {}
 
   async create(boardSlug: string, userId: DatabaseId, dto: CreatePostDto) {
-    const board = await this.prisma.board.findUnique({
-      where: { slug: boardSlug },
+    const board = await this.prisma.board.findFirst({
+      where: {
+        OR: [{ pathSlug: boardSlug }, { slug: boardSlug }],
+      },
       include: { policy: true },
     });
 
@@ -74,6 +76,7 @@ export class PostsService {
           select: {
             slug: true,
             name: true,
+            pathSlug: true,
             policy: {
               select: {
                 identityMode: true,
@@ -119,6 +122,7 @@ export class PostsService {
         board: {
           slug: post.board.slug,
           name: post.board.name,
+          pathSlug: post.board.pathSlug,
         },
       },
       adPolicy: {

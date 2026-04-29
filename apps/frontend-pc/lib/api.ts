@@ -5,6 +5,7 @@ import type {
   BoardAdPolicy,
   IdentityMode,
   PublicBoardPageResponse,
+  PublicBoardNodeSummary,
   PublicBoardPostSummary,
   PublicBoardsResponse,
   PublicBoardSummary,
@@ -17,6 +18,7 @@ export type {
   BoardAdPolicy,
   IdentityMode,
   PublicBoardPageResponse,
+  PublicBoardNodeSummary,
   PublicBoardPostSummary,
   PublicBoardsResponse,
   PublicBoardSummary,
@@ -37,9 +39,9 @@ export function getPublicBoards() {
   });
 }
 
-export function getPublicBoardPage(slug: string) {
+export function getPublicBoardPage(pathSlug: string) {
   return createBoardApi(getApiBaseUrl())
-    .getPublicBoardPage(slug, {
+    .getPublicBoardPage(pathSlug, {
       next: { revalidate: 30 },
     })
     .then((data) => ({

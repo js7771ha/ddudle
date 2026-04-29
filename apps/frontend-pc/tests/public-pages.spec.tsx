@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from '../app/layout';
 import HomePage, { HomePageContent } from '../app/page';
-import BoardPage from '../app/boards/[slug]/page';
-import PostPage from '../app/posts/[postId]/page';
+import BoardPage from '../app/[...boardPath]/page';
+import PostPage from '../app/[boardSlug]/[childSlug]/[leafSlug]/posts/[postId]/page';
 import { SiteHeader } from '../components/site-header';
 import { getSessionUser } from '../lib/auth';
 
@@ -42,8 +42,12 @@ describe('frontend-pc public SSR pages', () => {
       jsonResponse({
         items: [
           {
-            slug: 'free',
-            name: '자유 게시판',
+            id: 11,
+            slug: 'community',
+            name: '커뮤니티',
+            depth: 1,
+            pathSlug: 'community',
+            hasChildren: true,
             sortOrder: 1,
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
@@ -59,8 +63,8 @@ describe('frontend-pc public SSR pages', () => {
 
     expect(html).toContain('떠들');
     expect(html).toContain('data-platform="pc"');
-    expect(html).toContain('/boards/free');
-    expect(html).toContain('자유 게시판');
+    expect(html).toContain('/community');
+    expect(html).toContain('커뮤니티');
     expect(html).toContain('검증 회원 작성');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards', {
       next: { revalidate: 30 },
@@ -83,26 +87,32 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).not.toContain('.app-container {');
   });
 
-  it('renders the board page with public posts and enabled ad slots', async () => {
+  it('renders a 1depth board page with child boards instead of posts', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
-          slug: 'free',
-          name: '자유 게시판',
+          id: 11,
+          slug: 'community',
+          name: '커뮤니티',
+          depth: 1,
+          pathSlug: 'community',
           identityMode: 'NICKNAME',
           writeRule: 'VERIFIED_MEMBER',
+          hasChildren: true,
         },
-        posts: [
+        children: [
           {
-            id: 1,
-            title: '첫 글',
-            authorName: '작성자',
-            createdAt: '2026-04-16T12:00:00.000Z',
-            commentCount: 2,
+            id: 21,
+            slug: 'hobby',
+            name: '취미',
+            depth: 2,
+            pathSlug: 'community/hobby',
+            hasChildren: true,
           },
         ],
+        posts: [],
         adPolicy: {
-          boardSlug: 'free',
+          boardSlug: 'community',
           boardTopAd: true,
           boardListMiddleAd: false,
           postTopAd: true,
@@ -113,16 +123,112 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'free' }),
+        params: Promise.resolve({ boardPath: ['community'] }),
       }),
     );
 
-    expect(html).toContain('자유 게시판');
+    expect(html).toContain('커뮤니티');
+    expect(html).toContain('취미');
+    expect(html).toContain('/community/hobby');
+    expect(html).not.toContain('글쓰기');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community', {
+      next: { revalidate: 30 },
+    });
+  });
+
+  it('renders a 2depth board page with grandchild boards instead of posts', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          id: 21,
+          slug: 'hobby',
+          name: '취미',
+          depth: 2,
+          pathSlug: 'community/hobby',
+          identityMode: 'NICKNAME',
+          writeRule: 'VERIFIED_MEMBER',
+          hasChildren: true,
+        },
+        children: [
+          {
+            id: 31,
+            slug: 'photo',
+            name: '사진',
+            depth: 3,
+            pathSlug: 'community/hobby/photo',
+            hasChildren: false,
+          },
+        ],
+        posts: [],
+        adPolicy: {
+          boardSlug: 'hobby',
+          boardTopAd: false,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: false,
+        },
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await BoardPage({
+        params: Promise.resolve({ boardPath: ['community', 'hobby'] }),
+      }),
+    );
+
+    expect(html).toContain('취미');
+    expect(html).toContain('사진');
+    expect(html).toContain('/community/hobby/photo');
+    expect(html).not.toContain('글쓰기');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby', {
+      next: { revalidate: 30 },
+    });
+  });
+
+  it('renders a 3depth leaf board page with path-aware post detail URLs', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          id: 31,
+          slug: 'photo',
+          name: '사진',
+          depth: 3,
+          pathSlug: 'community/hobby/photo',
+          identityMode: 'NICKNAME',
+          writeRule: 'VERIFIED_MEMBER',
+          hasChildren: false,
+        },
+        children: [],
+        posts: [
+          {
+            id: 1,
+            title: '첫 글',
+            authorName: '작성자',
+            createdAt: '2026-04-16T12:00:00.000Z',
+            commentCount: 2,
+          },
+        ],
+        adPolicy: {
+          boardSlug: 'photo',
+          boardTopAd: true,
+          boardListMiddleAd: false,
+          postTopAd: true,
+          postBottomAd: true,
+        },
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await BoardPage({
+        params: Promise.resolve({ boardPath: ['community', 'hobby', 'photo'] }),
+      }),
+    );
+
+    expect(html).toContain('사진');
     expect(html).toContain('첫 글');
-    expect(html).toContain('/posts/1');
-    expect(html).toContain('board-top-free');
-    expect(html).toContain('>2</span>');
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
+    expect(html).toContain('/community/hobby/photo/posts/1');
+    expect(html).toContain('글쓰기');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby/photo', {
       next: { revalidate: 30 },
     });
   });
@@ -131,11 +237,16 @@ describe('frontend-pc public SSR pages', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
-          slug: 'free',
-          name: '자유 게시판',
+          id: 31,
+          slug: 'photo',
+          name: '사진',
+          depth: 3,
+          pathSlug: 'community/hobby/photo',
           identityMode: 'NICKNAME',
           writeRule: 'VERIFIED_MEMBER',
+          hasChildren: false,
         },
+        children: [],
         posts: Array.from({ length: 8 }, (_, index) => ({
           id: index + 1,
           title: `글 ${index + 1}`,
@@ -144,7 +255,7 @@ describe('frontend-pc public SSR pages', () => {
           commentCount: 0,
         })),
         adPolicy: {
-          boardSlug: 'free',
+          boardSlug: 'photo',
           boardTopAd: false,
           boardListMiddleAd: true,
           postTopAd: false,
@@ -155,12 +266,12 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'free' }),
+        params: Promise.resolve({ boardPath: ['community', 'hobby', 'photo'] }),
       }),
     );
 
-    expect(html).toContain('board-list-middle-free');
-    expect(html).not.toContain('board-top-free');
+    expect(html).toContain('board-list-middle-photo');
+    expect(html).not.toContain('board-top-photo');
   });
 
   it('renders the post page with its comment thread', async () => {
@@ -174,8 +285,9 @@ describe('frontend-pc public SSR pages', () => {
           authorName: '익명',
           imageObjectKeys: ['posts/1/cover.png'],
           board: {
-            slug: 'free',
-            name: '자유 게시판',
+            slug: 'photo',
+            name: '사진',
+            pathSlug: 'community/hobby/photo',
           },
         },
         comments: [
@@ -188,7 +300,7 @@ describe('frontend-pc public SSR pages', () => {
           },
         ],
         adPolicy: {
-          boardSlug: 'free',
+          boardSlug: 'photo',
           boardTopAd: true,
           boardListMiddleAd: false,
           postTopAd: true,
@@ -201,22 +313,23 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: '1' }),
+        params: Promise.resolve({ boardSlug: 'community', childSlug: 'hobby', leafSlug: 'photo', postId: '1' }),
       }),
     );
 
     expect(html).toContain('첫 글');
-    expect(html).toContain('자유 게시판');
+    expect(html).toContain('사진');
     expect(html).toContain('익명');
     expect(html).toContain('안녕하세요');
     expect(html).toContain('반가워요');
     expect(html).toContain('/uploads/posts/1/cover.png');
     expect(html).toContain('/uploads/comments/2/reply.png');
-    expect(html).toContain('board-top-free');
+    expect(html).toContain('/community/hobby/photo');
+    expect(html).toContain('board-top-photo');
     expect(html).toContain('pc-post-top');
     expect(html).toContain('pc-post-bottom');
     expect(html).not.toContain('pc-post-inline');
-    expect(html.indexOf('board-top-free')).toBeLessThan(html.indexOf('첫 글'));
+    expect(html.indexOf('board-top-photo')).toBeLessThan(html.indexOf('첫 글'));
     expect(html.indexOf('첫 글')).toBeLessThan(html.indexOf('pc-post-top'));
     expect(html.indexOf('pc-post-top')).toBeLessThan(html.indexOf('pc-post-bottom'));
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/1', {
@@ -261,7 +374,7 @@ describe('frontend-pc public SSR pages', () => {
 
     await expect(
       BoardPage({
-        params: Promise.resolve({ slug: 'missing' }),
+        params: Promise.resolve({ boardPath: ['missing'] }),
       }),
     ).rejects.toMatchObject({
       digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),
@@ -275,7 +388,7 @@ describe('frontend-pc public SSR pages', () => {
 
     await expect(
       PostPage({
-        params: Promise.resolve({ postId: 'missing' }),
+        params: Promise.resolve({ boardSlug: 'missing', childSlug: 'leaf', leafSlug: 'detail', postId: 'missing' }),
       }),
     ).rejects.toMatchObject({
       digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),

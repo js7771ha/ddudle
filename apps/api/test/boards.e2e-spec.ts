@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -38,7 +39,7 @@ describe('boards', () => {
 
   it('returns only active public boards to anonymous readers', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'free',
         name: 'Free Board',
         sortOrder: 2,
@@ -49,11 +50,11 @@ describe('boards', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'notice',
         name: 'Notice Board',
         sortOrder: 1,
@@ -64,11 +65,11 @@ describe('boards', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'members',
         name: 'Members Only',
         sortOrder: 3,
@@ -79,11 +80,11 @@ describe('boards', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'archived',
         name: 'Archived',
         isActive: false,
@@ -95,7 +96,7 @@ describe('boards', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const response = await request(app.getHttpServer()).get('/boards');
@@ -104,16 +105,24 @@ describe('boards', () => {
     expect(response.body).toEqual({
       items: [
         {
+          id: expect.any(Number),
           slug: 'notice',
           name: 'Notice Board',
+          depth: 1,
+          pathSlug: 'notice',
+          hasChildren: false,
           sortOrder: 1,
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
           identityMode: 'REAL_NAME',
         },
         {
+          id: expect.any(Number),
           slug: 'free',
           name: 'Free Board',
+          depth: 1,
+          pathSlug: 'free',
+          hasChildren: false,
           sortOrder: 2,
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
@@ -125,7 +134,7 @@ describe('boards', () => {
 
   it('returns capped public board page data with newest posts first and ad policy', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'free-detail',
         name: 'Free Detail',
         policy: {
@@ -139,7 +148,7 @@ describe('boards', () => {
             postBottomAd: false,
           },
         },
-      },
+      }),
     });
 
     const author = await prisma.user.create({
@@ -178,11 +187,16 @@ describe('boards', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       board: {
+        id: Number(board.id),
         slug: 'free-detail',
         name: 'Free Detail',
+        depth: 1,
+        pathSlug: 'free-detail',
         identityMode: 'NICKNAME',
         writeRule: 'VERIFIED_MEMBER',
+        hasChildren: false,
       },
+      children: [],
       posts: expect.any(Array),
       adPolicy: {
         boardSlug: 'free-detail',
@@ -211,7 +225,7 @@ describe('boards', () => {
 
   it('masks author names on public anonymous boards', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'anon-board',
         name: 'Anonymous Board',
         policy: {
@@ -221,7 +235,7 @@ describe('boards', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const author = await prisma.user.create({
@@ -254,4 +268,124 @@ describe('boards', () => {
       }),
     );
   });
+
+  it('resolves nested public boards by encoded pathSlug and returns children instead of posts for branch nodes', async () => {
+    const community = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'community',
+        name: '커뮤니티',
+        sortOrder: 1,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      }),
+    });
+    const hobby = await prisma.board.create({
+      data: {
+        slug: 'hobby',
+        depth: 2,
+        parentId: community.id,
+        pathSlug: 'community/hobby',
+        name: '취미',
+        sortOrder: 2,
+        policy: {
+          create: {
+            identityMode: 'REAL_NAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: true,
+            postTopAd: false,
+            postBottomAd: true,
+          },
+        },
+      },
+    });
+    const photo = await prisma.board.create({
+      data: {
+        slug: 'photo',
+        depth: 3,
+        parentId: hobby.id,
+        pathSlug: 'community/hobby/photo',
+        name: '사진',
+        sortOrder: 3,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+    const author = await prisma.user.create({
+      data: {
+        email: 'nested-board-author@example.com',
+        nickname: 'nested-author',
+        passwordHash: 'salt:hash',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    await prisma.post.create({
+      data: {
+        boardId: hobby.id,
+        authorId: author.id,
+        title: 'Should be hidden by children',
+        contentMarkdown: 'branch node post',
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get(
+      '/boards/community%2Fhobby',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      board: {
+        id: Number(hobby.id),
+        slug: 'hobby',
+        name: '취미',
+        depth: 2,
+        pathSlug: 'community/hobby',
+        identityMode: 'REAL_NAME',
+        writeRule: 'VERIFIED_MEMBER',
+        hasChildren: true,
+      },
+      children: [
+        {
+          id: Number(photo.id),
+          slug: 'photo',
+          name: '사진',
+          depth: 3,
+          pathSlug: 'community/hobby/photo',
+          hasChildren: false,
+        },
+      ],
+      posts: [],
+      adPolicy: {
+        boardSlug: 'hobby',
+        boardTopAd: false,
+        boardListMiddleAd: true,
+        postTopAd: false,
+        postBottomAd: true,
+      },
+    });
+  });
 });
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
+}

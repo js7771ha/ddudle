@@ -1,9 +1,14 @@
 export type IdentityMode = 'NICKNAME' | 'PUBLIC_ANONYMOUS' | 'REAL_NAME';
 export type WriteRule = 'VERIFIED_MEMBER';
+export type PublicBoardDepth = 1 | 2 | 3;
 
 export type PublicBoardSummary = {
+  id: number;
   slug: string;
   name: string;
+  depth: PublicBoardDepth;
+  pathSlug: string;
+  hasChildren: boolean;
   sortOrder: number;
   readRule: 'PUBLIC';
   writeRule: WriteRule;
@@ -26,17 +31,31 @@ export type PublicBoardPostSummary = {
   commentCount: number;
 };
 
+export type PublicBoardNodeSummary = {
+  id: number;
+  slug: string;
+  name: string;
+  depth: PublicBoardDepth;
+  pathSlug: string;
+  hasChildren: boolean;
+};
+
 export type PublicBoardsResponse = {
   items: PublicBoardSummary[];
 };
 
 export type PublicBoardPageResponse = {
   board: {
+    id: number;
     slug: string;
     name: string;
+    depth: PublicBoardDepth;
+    pathSlug: string;
     identityMode: IdentityMode;
     writeRule: WriteRule;
+    hasChildren: boolean;
   };
+  children: PublicBoardNodeSummary[];
   posts: PublicBoardPostSummary[];
   adPolicy: BoardAdPolicy;
 };
@@ -60,6 +79,7 @@ export type PublicPostPageResponse = {
     board: {
       slug: string;
       name: string;
+      pathSlug: string;
     };
   };
   comments: PublicComment[];
