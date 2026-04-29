@@ -71,7 +71,7 @@ describe('frontend-pc route aliases', () => {
         },
         posts: [
           {
-            id: 'post-1',
+            id: 1,
             title: '첫 글',
             authorName: '작성자',
             createdAt: '2026-04-16T12:00:00.000Z',
@@ -96,8 +96,8 @@ describe('frontend-pc route aliases', () => {
     expect(html).toContain('자유 게시판');
     expect(html).toContain('첫 글');
     expect(html).toContain('/home');
-    expect(html).toContain('/post/post-1');
-    expect(html).not.toContain('/posts/post-1');
+    expect(html).toContain('/post/1');
+    expect(html).not.toContain('/posts/1');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
       next: { revalidate: 30 },
     });
@@ -107,12 +107,12 @@ describe('frontend-pc route aliases', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         post: {
-          id: 'post-1',
+          id: 1,
           title: '첫 글',
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '익명',
-          imageObjectKeys: ['posts/post-1/cover.png'],
+          imageObjectKeys: ['posts/1/cover.png'],
           board: {
             slug: 'free',
             name: '자유 게시판',
@@ -120,11 +120,11 @@ describe('frontend-pc route aliases', () => {
         },
         comments: [
           {
-            id: 'comment-1',
+            id: 1,
             authorName: '익명',
             contentMarkdown: '반가워요',
             createdAt: '2026-04-16T12:30:00.000Z',
-            imageObjectKeys: ['comments/comment-1/reply.png'],
+            imageObjectKeys: ['comments/1/reply.png'],
           },
         ],
       }),
@@ -132,7 +132,7 @@ describe('frontend-pc route aliases', () => {
 
     const html = renderToStaticMarkup(
       await PostAliasPage({
-        params: Promise.resolve({ id: 'post-1' }),
+        params: Promise.resolve({ id: '1' }),
       }),
     );
 
@@ -140,7 +140,7 @@ describe('frontend-pc route aliases', () => {
     expect(html).toContain('자유 게시판');
     expect(html).toContain('/board/free');
     expect(html).not.toContain('/boards/free');
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/post-1', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/1', {
       next: { revalidate: 30 },
     });
   });

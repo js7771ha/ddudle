@@ -13,7 +13,7 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
   const [members, setMembers] = useState(initialMembers);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
+  const [pendingMemberId, setPendingMemberId] = useState<AdminMember['id'] | null>(null);
   const [isPending, startTransition] = useTransition();
 
   return (
@@ -194,7 +194,7 @@ const selectStyle = {
   background: '#ffffff',
 };
 
-async function updateMemberStatus(memberId: string, status: MemberStatus) {
+async function updateMemberStatus(memberId: AdminMember['id'], status: MemberStatus) {
   const response = await fetch(`${getApiBaseUrl()}/admin/members/${memberId}/status`, {
     method: 'PATCH',
     credentials: 'include',

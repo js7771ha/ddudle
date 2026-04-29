@@ -104,7 +104,7 @@ describe('auth guards', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         post: {
-          id: 'post-1',
+          id: 1,
           title: '첫 글',
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
@@ -122,7 +122,7 @@ describe('auth guards', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: 'post-1' }),
+        params: Promise.resolve({ postId: '1' }),
       }),
     );
 
@@ -136,7 +136,7 @@ describe('auth guards', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         post: {
-          id: 'post-1',
+          id: 1,
           title: '첫 글',
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
@@ -154,7 +154,7 @@ describe('auth guards', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: 'post-1' }),
+        params: Promise.resolve({ postId: '1' }),
       }),
     );
 
@@ -174,7 +174,7 @@ describe('auth guards', () => {
     });
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
-        id: 'user-1',
+        id: 1,
         nickname: 'member',
         status: 'active',
         permissions: [],
@@ -185,7 +185,7 @@ describe('auth guards', () => {
     const user = await actualModule.getSessionUser();
 
     expect(user).toEqual({
-      id: 'user-1',
+      id: 1,
       nickname: 'member',
       status: 'active',
       permissions: [],
@@ -293,7 +293,7 @@ describe('auth guards', () => {
 
 function createSessionUser(overrides: Partial<SessionUser> = {}): SessionUser {
   return {
-    id: 'user-1',
+    id: 1,
     nickname: 'member',
     status: 'active',
     permissions: [],

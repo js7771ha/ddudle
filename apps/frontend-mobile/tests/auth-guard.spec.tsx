@@ -17,7 +17,7 @@ describe('frontend-mobile auth guards', () => {
 
   it('마이페이지가 활성 회원 정보를 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'u-1',
+      id: 1,
       nickname: '테스터',
       status: 'active',
       permissions: ['member.manage'],
@@ -45,7 +45,7 @@ describe('frontend-mobile auth guards', () => {
 
   it('활성 회원만 모바일 글쓰기 화면에 진입한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'u-2',
+      id: 2,
       nickname: '작성자',
       status: 'pending_verification',
       permissions: [],

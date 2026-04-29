@@ -16,7 +16,7 @@ describe('frontend-mobile admin pages', () => {
 
   it('관리자 권한이 있으면 모바일 관리자 대시보드를 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: '운영자',
       status: 'active',
       permissions: ['board.manage'],
@@ -30,7 +30,7 @@ describe('frontend-mobile admin pages', () => {
 
   it('관리자 권한이 없으면 접근을 차단한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'user-1',
+      id: 2,
       nickname: '일반회원',
       status: 'active',
       permissions: [],

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { getClientApiBaseUrl } from '../../lib/runtime-config';
 
 type ReportFormProps = {
-  targetId: string;
+  targetId: number;
   targetType: 'POST' | 'COMMENT';
 };
 

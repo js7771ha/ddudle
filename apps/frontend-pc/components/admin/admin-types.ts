@@ -10,7 +10,7 @@ export type WriteRule = 'VERIFIED_MEMBER';
 export type MemberStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'SUSPENDED';
 
 export type AdminBoard = {
-  id: string;
+  id: number;
   slug: string;
   name: string;
   isActive: boolean;
@@ -63,7 +63,7 @@ export type AdminBoardVisibilityResponse = {
 };
 
 export type AdminMember = {
-  id: string;
+  id: number;
   email: string;
   nickname: string;
   status: MemberStatus;
@@ -76,9 +76,9 @@ export type AdminMembersResponse = {
 };
 
 export type AdminReport = {
-  id: string;
+  id: number;
   targetType: 'POST' | 'COMMENT' | 'USER';
-  targetId: string;
+  targetId: number;
   reason: string;
   status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
   createdAt: string;
