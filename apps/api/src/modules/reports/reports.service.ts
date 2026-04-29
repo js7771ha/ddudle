@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DatabaseId,
+  parseDatabaseId,
+  serializeBigIntIds,
+} from '../../prisma/prisma-id';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreateReportDto } from './dto/create-report.dto';
 
@@ -10,22 +15,25 @@ export class ReportsService {
     private readonly accessPolicyService: AccessPolicyService,
   ) {}
 
-  async create(userId: string, dto: CreateReportDto) {
+  async create(userId: DatabaseId, dto: CreateReportDto) {
+    const targetId = parseDatabaseId(dto.targetId, 'targetId');
     await this.accessPolicyService.assertVerifiedMember(userId);
-    await this.assertTargetExists(dto.targetType, dto.targetId);
+    await this.assertTargetExists(dto.targetType, targetId);
 
-    return this.prisma.report.create({
+    const report = await this.prisma.report.create({
       data: {
         reporterId: userId,
         targetType: dto.targetType,
-        targetId: dto.targetId,
+        targetId,
         reason: dto.reason,
       },
     });
+
+    return serializeBigIntIds(report);
   }
 
-  listOpen() {
-    return this.prisma.report.findMany({
+  async listOpen() {
+    const reports = await this.prisma.report.findMany({
       where: {
         status: 'OPEN',
       },
@@ -41,9 +49,11 @@ export class ReportsService {
         createdAt: true,
       },
     });
+
+    return serializeBigIntIds(reports);
   }
 
-  private async assertTargetExists(targetType: CreateReportDto['targetType'], targetId: string) {
+  private async assertTargetExists(targetType: CreateReportDto['targetType'], targetId: DatabaseId) {
     if (targetType === 'POST') {
       const post = await this.prisma.post.findUnique({
         where: { id: targetId },

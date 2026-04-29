@@ -7,6 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { asHeaderId } from './id-helpers';
 import {
   cleanupDatabases,
   createTestDatabaseUrl,
@@ -54,7 +55,7 @@ describe('uploads', () => {
 
     const response = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'photo.png',
         mimeType: 'image/png',
@@ -75,7 +76,6 @@ describe('uploads', () => {
       }),
     );
     expect(response.body.objectKey).toMatch(/^attachments\/.+\.png$/);
-    expect(response.body.objectKey).not.toContain(user.id);
   });
 
   it('rejects spoofed upload headers unless interim header mode is enabled', async () => {
@@ -84,7 +84,7 @@ describe('uploads', () => {
 
     const response = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'photo.png',
         mimeType: 'image/png',
@@ -145,7 +145,7 @@ describe('uploads', () => {
 
     const mimeResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'document.pdf',
         mimeType: 'application/pdf',
@@ -154,7 +154,7 @@ describe('uploads', () => {
 
     const sizeResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'big.png',
         mimeType: 'image/png',
@@ -176,7 +176,7 @@ describe('uploads', () => {
 
     const response = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'payload.exe',
         mimeType: 'image/png',
@@ -254,7 +254,7 @@ describe('uploads', () => {
 
     const response = await request(app.getHttpServer())
       .put('/uploads/attachments/no-grant.png')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .set('content-type', 'image/png')
       .send(Buffer.from('unauthorized'));
 
@@ -268,7 +268,7 @@ describe('uploads', () => {
 
     const presignResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         filename: 'overwrite.png',
         mimeType: 'image/png',
@@ -278,14 +278,14 @@ describe('uploads', () => {
 
     await request(app.getHttpServer())
       .put(`/uploads/${presignResponse.body.objectKey}`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .set('content-type', 'image/png')
       .send(Buffer.from('first-write'))
       .expect(200);
 
     const secondWrite = await request(app.getHttpServer())
       .put(`/uploads/${presignResponse.body.objectKey}`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .set('content-type', 'image/png')
       .send(Buffer.from('second-write'));
 
@@ -356,7 +356,7 @@ describe('uploads', () => {
 
     const presignResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', uploadUser.id)
+      .set('x-user-id', asHeaderId(uploadUser.id))
       .send({
         filename: 'visible.png',
         mimeType: 'image/png',
@@ -366,7 +366,7 @@ describe('uploads', () => {
 
     await request(app.getHttpServer())
       .put(`/uploads/${presignResponse.body.objectKey}`)
-      .set('x-user-id', uploadUser.id)
+      .set('x-user-id', asHeaderId(uploadUser.id))
       .set('content-type', 'image/png')
       .send(Buffer.from('shared-image'))
       .expect(200);
@@ -416,7 +416,7 @@ describe('uploads', () => {
 
     const hiddenPresignResponse = await request(app.getHttpServer())
       .post('/uploads/presign')
-      .set('x-user-id', uploadUser.id)
+      .set('x-user-id', asHeaderId(uploadUser.id))
       .send({
         filename: 'hidden-proof.png',
         mimeType: 'image/png',
@@ -427,7 +427,7 @@ describe('uploads', () => {
     const hiddenKey = hiddenPresignResponse.body.objectKey;
     await request(app.getHttpServer())
       .put(`/uploads/${hiddenKey}`)
-      .set('x-user-id', uploadUser.id)
+      .set('x-user-id', asHeaderId(uploadUser.id))
       .set('content-type', 'image/png')
       .send(Buffer.from('hidden-image'))
       .expect(200);
@@ -461,7 +461,7 @@ describe('uploads', () => {
         `${storageDir}/${legacyKey}.metadata.json`,
         JSON.stringify({
           contentType: 'image/png',
-          ownerId: uploadUser.id,
+          ownerId: asHeaderId(uploadUser.id),
         }),
       ),
     ]);

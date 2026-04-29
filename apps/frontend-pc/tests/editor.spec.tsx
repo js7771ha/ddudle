@@ -29,7 +29,7 @@ describe('editor flows', () => {
     const html = renderToStaticMarkup(
       createElement(CommentForm, {
         canWrite: false,
-        postId: 'post-1',
+        postId: '1',
       }),
     );
 
@@ -45,7 +45,7 @@ describe('editor flows', () => {
     const commentHtml = renderToStaticMarkup(
       createElement(CommentForm, {
         canWrite: true,
-        postId: 'post-1',
+        postId: '1',
       }),
     );
 

@@ -19,7 +19,7 @@ export type BoardAdPolicy = {
 };
 
 export type PublicBoardPostSummary = {
-  id: string;
+  id: number;
   title: string;
   authorName: string;
   createdAt: string;
@@ -42,7 +42,7 @@ export type PublicBoardPageResponse = {
 };
 
 export type PublicComment = {
-  id: string;
+  id: number;
   authorName: string;
   contentMarkdown: string;
   createdAt: string;
@@ -51,7 +51,7 @@ export type PublicComment = {
 
 export type PublicPostPageResponse = {
   post: {
-    id: string;
+    id: number;
     title: string;
     contentMarkdown: string;
     createdAt: string;

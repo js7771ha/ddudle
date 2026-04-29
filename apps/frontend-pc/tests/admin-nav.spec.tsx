@@ -163,7 +163,7 @@ describe('admin nav', () => {
 
 function createSessionUser(overrides: Partial<SessionUser> = {}): SessionUser {
   return {
-    id: 'user-1',
+    id: 1,
     nickname: 'operator',
     status: 'active',
     permissions: [],

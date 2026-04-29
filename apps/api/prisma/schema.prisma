@@ -8,7 +8,7 @@ datasource db {
 }
 
 model User {
-  id                String             @id @default(cuid())
+  id                BigInt             @id @default(autoincrement())
   email             String             @unique
   passwordHash      String
   nickname          String             @unique
@@ -27,8 +27,8 @@ model User {
 }
 
 model UserSession {
-  id        String   @id @default(cuid())
-  userId    String
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt
   tokenHash String   @unique
   createdAt DateTime @default(now())
   expiresAt DateTime
@@ -39,8 +39,8 @@ model UserSession {
 }
 
 model EmailVerificationToken {
-  id         String   @id @default(cuid())
-  userId     String   @unique
+  id         BigInt   @id @default(autoincrement())
+  userId     BigInt   @unique
   tokenHash  String   @unique
   createdAt  DateTime @default(now())
   consumedAt DateTime?
@@ -48,8 +48,8 @@ model EmailVerificationToken {
 }
 
 model UserProfile {
-  id        String   @id @default(cuid())
-  userId    String   @unique
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt   @unique
   bio       String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -57,7 +57,7 @@ model UserProfile {
 }
 
 model Role {
-  id          String           @id @default(cuid())
+  id          BigInt           @id @default(autoincrement())
   name        String           @unique
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
@@ -66,7 +66,7 @@ model Role {
 }
 
 model Permission {
-  id        String           @id @default(cuid())
+  id        BigInt           @id @default(autoincrement())
   code      String           @unique
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
@@ -74,8 +74,8 @@ model Permission {
 }
 
 model UserRole {
-  userId     String
-  roleId     String
+  userId     BigInt
+  roleId     BigInt
   assignedAt DateTime @default(now())
   role       Role     @relation(fields: [roleId], references: [id], onDelete: Cascade)
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -84,8 +84,8 @@ model UserRole {
 }
 
 model RolePermission {
-  roleId       String
-  permissionId String
+  roleId       BigInt
+  permissionId BigInt
   grantedAt    DateTime   @default(now())
   permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
   role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
@@ -94,7 +94,7 @@ model RolePermission {
 }
 
 model Board {
-  id        String       @id @default(cuid())
+  id        BigInt       @id @default(autoincrement())
   slug      String       @unique
   name      String
   isActive  Boolean      @default(true)
@@ -104,8 +104,8 @@ model Board {
 }
 
 model BoardPolicy {
-  id               String          @id @default(cuid())
-  boardId          String          @unique
+  id               BigInt          @id @default(autoincrement())
+  boardId          BigInt          @unique
   identityMode     IdentityMode
   readRule         AccessRule      @default(PUBLIC)
   writeRule        WriteAccessRule @default(VERIFIED_MEMBER)
@@ -117,9 +117,9 @@ model BoardPolicy {
 }
 
 model Post {
-  id              String    @id @default(cuid())
-  boardId         String
-  authorId        String
+  id              BigInt    @id @default(autoincrement())
+  boardId         BigInt
+  authorId        BigInt
   title           String
   contentMarkdown String    @db.LongText
   imageObjectKeys Json?
@@ -130,9 +130,9 @@ model Post {
 }
 
 model Comment {
-  id              String   @id @default(cuid())
-  postId          String
-  authorId        String
+  id              BigInt   @id @default(autoincrement())
+  postId          BigInt
+  authorId        BigInt
   contentMarkdown String   @db.LongText
   imageObjectKeys Json?
   createdAt       DateTime @default(now())
@@ -141,10 +141,10 @@ model Comment {
 }
 
 model Report {
-  id                String             @id @default(cuid())
-  reporterId        String
+  id                BigInt             @id @default(autoincrement())
+  reporterId        BigInt
   targetType        ReportTarget
-  targetId          String
+  targetId          BigInt
   reason            String             @db.VarChar(500)
   status            ReportStatus       @default(OPEN)
   createdAt         DateTime           @default(now())
@@ -156,12 +156,12 @@ model Report {
 }
 
 model ModerationAction {
-  id         String         @id @default(cuid())
-  reportId   String?
-  actorId    String
+  id         BigInt         @id @default(autoincrement())
+  reportId   BigInt?
+  actorId    BigInt
   actionType ModerationType
   targetType ReportTarget
-  targetId   String
+  targetId   BigInt
   note       String         @db.VarChar(1000)
   createdAt  DateTime       @default(now())
   actor      User           @relation("ModeratedBy", fields: [actorId], references: [id], onDelete: Cascade)
@@ -173,7 +173,7 @@ model ModerationAction {
 }
 
 model AdSlot {
-  id          String      @id @default(cuid())
+  id          BigInt      @id @default(autoincrement())
   code        String      @unique
   placement   AdPlacement
   adsenseSlot String

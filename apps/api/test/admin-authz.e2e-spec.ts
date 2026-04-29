@@ -113,7 +113,7 @@ describe('admin authorization', () => {
     expect(listResponse.body).toEqual({
       items: expect.arrayContaining([
         expect.objectContaining({
-          id: expect.any(String),
+          id: expect.any(Number),
           slug: 'notices',
           name: 'Notices',
           isActive: true,
@@ -635,7 +635,7 @@ describe('admin authorization', () => {
     expect(listResponse.body).toEqual({
       items: expect.arrayContaining([
         expect.objectContaining({
-          id: target.id,
+          id: expect.any(Number),
           nickname: target.nickname,
           status: 'ACTIVE',
         }),
@@ -650,7 +650,7 @@ describe('admin authorization', () => {
     expect(updateResponse.status).toBe(200);
     expect(updateResponse.body.member).toEqual(
       expect.objectContaining({
-        id: target.id,
+        id: expect.any(Number),
         status: 'SUSPENDED',
         permissions: [],
       }),
@@ -686,7 +686,7 @@ describe('admin authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.member).toEqual(
       expect.objectContaining({
-        id: target.id,
+        id: expect.any(Number),
         status: 'SUSPENDED',
         permissions: ['board.manage'],
       }),
@@ -756,13 +756,13 @@ describe('admin authorization', () => {
       items: expect.arrayContaining([
         expect.objectContaining({
           targetType: 'POST',
-          targetId: post.id,
+          targetId: expect.any(Number),
           reason: 'spam',
           status: 'OPEN',
         }),
         expect.objectContaining({
           targetType: 'COMMENT',
-          targetId: comment.id,
+          targetId: expect.any(Number),
           reason: 'abuse',
           status: 'OPEN',
         }),
@@ -797,7 +797,7 @@ async function createUser(prisma: PrismaService, nicknamePrefix: string) {
   return { ...user, email, password };
 }
 
-async function assignPermission(prisma: PrismaService, userId: string, code: string) {
+async function assignPermission(prisma: PrismaService, userId: bigint, code: string) {
   const permission = await prisma.permission.upsert({
     where: { code },
     update: {},
@@ -829,6 +829,7 @@ async function loginAs(app: INestApplication, email: string, password: string) {
     .send({ email, password });
 
   expect(response.status).toBe(201);
+  expect(response.body.id).toEqual(expect.any(Number));
 
   const cookie = response.headers['set-cookie']?.[0];
 

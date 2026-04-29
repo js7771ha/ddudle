@@ -5,6 +5,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { asExternalId } from './id-helpers';
 import {
   cleanupDatabases,
   createTestDatabaseUrl,
@@ -67,15 +68,17 @@ describe('auth registration', () => {
       : null;
 
     expect(response.status).toBe(201);
+    expect(response.body.id).toBe(asExternalId(storedUser!.id));
     expect(response.body.status).toBe('pending_verification');
     expect(response.body.verificationToken).toEqual(expect.any(String));
     expect(storedUser).toEqual({
-      id: expect.any(String),
+      id: expect.anything(),
       email,
       nickname: `user${suffix}`,
       passwordHash: expect.any(String),
       status: 'PENDING_VERIFICATION',
     });
+    expect(typeof storedUser?.id).toBe('bigint');
     expect(storedUser?.passwordHash).not.toBe(password);
     expect(storedUser?.passwordHash).toContain(':');
     expect(verificationArtifact).toEqual({
@@ -173,6 +176,7 @@ describe('auth registration', () => {
     expect(meResponse.status).toBe(200);
     expect(meResponse.body).toEqual(
       expect.objectContaining({
+        id: expect.any(Number),
         nickname: credentials.nickname,
         status: 'pending_verification',
         permissions: [],
@@ -236,6 +240,7 @@ describe('auth registration', () => {
     expect(verifyResponse.status).toBe(201);
     expect(verifyResponse.body).toEqual(
       expect.objectContaining({
+        id: expect.any(Number),
         nickname: credentials.nickname,
         status: 'active',
       }),

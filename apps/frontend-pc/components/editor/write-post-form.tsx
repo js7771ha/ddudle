@@ -43,7 +43,7 @@ export function WritePostForm({ boardSlug }: WritePostFormProps) {
         return;
       }
 
-      const data = (await response.json()) as { id: string };
+      const data = (await response.json()) as { id: number };
       router.push(`/posts/${data.id}`);
       router.refresh();
     } finally {

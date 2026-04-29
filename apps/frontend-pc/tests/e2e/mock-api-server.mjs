@@ -119,7 +119,7 @@ async function routeRequest(request, response) {
   if (method === 'POST' && url.pathname === '/auth/register') {
     const payload = await readJson(request);
     const verificationToken = `verify-${randomUUID()}`;
-    const userId = `user-${randomUUID()}`;
+    const userId = getNextNumericId(state.users);
     state.users[userId] = {
       id: userId,
       email: payload.email,
@@ -183,9 +183,9 @@ async function routeRequest(request, response) {
     respondJson(response, {
       items: [
         {
-          id: 'report-1',
+          id: 1,
           targetType: 'POST',
-          targetId: 'post-1',
+          targetId: 1,
           reason: 'spam',
           status: 'OPEN',
           createdAt: '2026-04-16T12:00:00.000Z',
@@ -229,7 +229,7 @@ async function routeRequest(request, response) {
 
     const payload = await readJson(request);
     const post = {
-      id: `post-${randomUUID()}`,
+      id: getNextNumericId(state.posts),
       boardSlug: board.slug,
       title: payload.title,
       contentMarkdown: payload.contentMarkdown,
@@ -260,7 +260,7 @@ async function routeRequest(request, response) {
 
     const payload = await readJson(request);
     const comment = {
-      id: `comment-${randomUUID()}`,
+      id: getNextNumericId(state.comments),
       postId: post.id,
       authorName: user.nickname,
       contentMarkdown: payload.contentMarkdown,
@@ -284,7 +284,7 @@ function createInitialState() {
       sortOrder: 1,
       isActive: true,
       readRule: 'PUBLIC',
-      postIds: ['post-1'],
+      postIds: [1],
     },
     staff: {
       slug: 'staff',
@@ -292,7 +292,7 @@ function createInitialState() {
       sortOrder: 2,
       isActive: true,
       readRule: 'VERIFIED_MEMBER',
-      postIds: ['post-hidden-private'],
+      postIds: [2],
     },
     archive: {
       slug: 'archive',
@@ -300,22 +300,22 @@ function createInitialState() {
       sortOrder: 3,
       isActive: false,
       readRule: 'PUBLIC',
-      postIds: ['post-hidden-inactive'],
+      postIds: [3],
     },
   };
 
   const posts = {
-    'post-1': {
-      id: 'post-1',
+    1: {
+      id: 1,
       boardSlug: 'free',
       title: 'hello title match',
       contentMarkdown: '# hello markdown body',
       authorName: 'hello-admin',
       createdAt: '2026-04-16T09:00:00.000Z',
-      commentIds: ['comment-1'],
+      commentIds: [1],
     },
-    'post-hidden-private': {
-      id: 'post-hidden-private',
+    2: {
+      id: 2,
       boardSlug: 'staff',
       title: 'hello private board match',
       contentMarkdown: '# should stay hidden from search',
@@ -323,8 +323,8 @@ function createInitialState() {
       createdAt: '2026-04-16T09:10:00.000Z',
       commentIds: [],
     },
-    'post-hidden-inactive': {
-      id: 'post-hidden-inactive',
+    3: {
+      id: 3,
       boardSlug: 'archive',
       title: 'hello inactive board match',
       contentMarkdown: '# should also stay hidden from search',
@@ -335,9 +335,9 @@ function createInitialState() {
   };
 
   const comments = {
-    'comment-1': {
-      id: 'comment-1',
-      postId: 'post-1',
+    1: {
+      id: 1,
+      postId: 1,
       authorName: 'reply-user',
       contentMarkdown: '기존 댓글',
       createdAt: '2026-04-16T09:05:00.000Z',
@@ -345,8 +345,8 @@ function createInitialState() {
   };
 
   const users = {
-    'admin-user': {
-      id: 'admin-user',
+    1: {
+      id: 1,
       email: 'admin@example.com',
       nickname: 'admin',
       password: 'Password123!',
@@ -425,6 +425,11 @@ function toSearchResult(post) {
       name: board.name,
     },
   };
+}
+
+function getNextNumericId(records) {
+  const ids = Object.keys(records).map((key) => Number(key)).filter(Number.isFinite);
+  return (ids.length > 0 ? Math.max(...ids) : 0) + 1;
 }
 
 function toSessionUser(user) {

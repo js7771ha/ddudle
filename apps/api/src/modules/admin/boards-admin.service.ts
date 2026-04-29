@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, IdentityMode, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId, serializeDatabaseId } from '../../prisma/prisma-id';
 import { CreateBoardDto } from './dto/create-board.dto';
 import { UpdateBoardDto } from './dto/update-board.dto';
 import { UpdateBoardPolicyDto } from './dto/update-board-policy.dto';
@@ -144,7 +145,7 @@ export class BoardsAdminService {
     return board;
   }
 
-  private async ensureSlugAvailable(slug: string, boardId?: string) {
+  private async ensureSlugAvailable(slug: string, boardId?: DatabaseId) {
     const existingBoard = await this.prisma.board.findUnique({
       where: { slug },
       select: { id: true },
@@ -158,7 +159,7 @@ export class BoardsAdminService {
 
 function serializeBoard(board: AdminBoard) {
   return {
-    id: board.id,
+    id: serializeDatabaseId(board.id),
     slug: board.slug,
     name: board.name,
     isActive: board.isActive,

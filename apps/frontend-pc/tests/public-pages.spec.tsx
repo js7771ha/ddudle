@@ -94,7 +94,7 @@ describe('frontend-pc public SSR pages', () => {
         },
         posts: [
           {
-            id: 'post-1',
+            id: 1,
             title: '첫 글',
             authorName: '작성자',
             createdAt: '2026-04-16T12:00:00.000Z',
@@ -119,7 +119,7 @@ describe('frontend-pc public SSR pages', () => {
 
     expect(html).toContain('자유 게시판');
     expect(html).toContain('첫 글');
-    expect(html).toContain('/posts/post-1');
+    expect(html).toContain('/posts/1');
     expect(html).toContain('board-top-free');
     expect(html).toContain('>2</span>');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
@@ -137,7 +137,7 @@ describe('frontend-pc public SSR pages', () => {
           writeRule: 'VERIFIED_MEMBER',
         },
         posts: Array.from({ length: 8 }, (_, index) => ({
-          id: `post-${index + 1}`,
+          id: index + 1,
           title: `글 ${index + 1}`,
           authorName: '작성자',
           createdAt: '2026-04-16T12:00:00.000Z',
@@ -167,12 +167,12 @@ describe('frontend-pc public SSR pages', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         post: {
-          id: 'post-1',
+          id: 1,
           title: '첫 글',
           contentMarkdown: '# 안녕하세요',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '익명',
-          imageObjectKeys: ['posts/post-1/cover.png'],
+          imageObjectKeys: ['posts/1/cover.png'],
           board: {
             slug: 'free',
             name: '자유 게시판',
@@ -180,11 +180,11 @@ describe('frontend-pc public SSR pages', () => {
         },
         comments: [
           {
-            id: 'comment-1',
+            id: 2,
             authorName: '익명',
             contentMarkdown: '반가워요',
             createdAt: '2026-04-16T12:30:00.000Z',
-            imageObjectKeys: ['comments/comment-1/reply.png'],
+            imageObjectKeys: ['comments/2/reply.png'],
           },
         ],
         adPolicy: {
@@ -201,7 +201,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: 'post-1' }),
+        params: Promise.resolve({ postId: '1' }),
       }),
     );
 
@@ -210,8 +210,8 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('익명');
     expect(html).toContain('안녕하세요');
     expect(html).toContain('반가워요');
-    expect(html).toContain('/uploads/posts/post-1/cover.png');
-    expect(html).toContain('/uploads/comments/comment-1/reply.png');
+    expect(html).toContain('/uploads/posts/1/cover.png');
+    expect(html).toContain('/uploads/comments/2/reply.png');
     expect(html).toContain('board-top-free');
     expect(html).toContain('pc-post-top');
     expect(html).toContain('pc-post-bottom');
@@ -219,7 +219,7 @@ describe('frontend-pc public SSR pages', () => {
     expect(html.indexOf('board-top-free')).toBeLessThan(html.indexOf('첫 글'));
     expect(html.indexOf('첫 글')).toBeLessThan(html.indexOf('pc-post-top'));
     expect(html.indexOf('pc-post-top')).toBeLessThan(html.indexOf('pc-post-bottom'));
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/post-1', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/posts/1', {
       next: { revalidate: 30 },
     });
   });

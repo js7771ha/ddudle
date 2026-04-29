@@ -3,6 +3,7 @@ import { Prisma, UserStatus } from '@prisma/client';
 import { scrypt as scryptCallback, randomBytes } from 'node:crypto';
 import { promisify } from 'node:util';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId, serializeBigIntIds } from '../../prisma/prisma-id';
 import { PermissionsService } from '../users/permissions.service';
 import { UsersService } from '../users/users.service';
 import { LoginDto } from './dto/login.dto';
@@ -49,13 +50,13 @@ export class AuthService {
         return createdUser;
       });
 
-      return {
+      return serializeBigIntIds({
         id: user.id,
         email: user.email,
         nickname: user.nickname,
         status: 'pending_verification',
         verificationToken,
-      };
+      });
     } catch (error) {
       if (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -156,7 +157,7 @@ export class AuthService {
     });
   }
 
-  private async buildSessionUser(userId: string) {
+  private async buildSessionUser(userId: DatabaseId) {
     const user = await this.usersService.findById(userId);
     if (!user) {
       throw new UnauthorizedException('authentication required');
@@ -164,15 +165,15 @@ export class AuthService {
 
     const permissions = await this.permissionsService.listPermissionCodes(user.id);
 
-    return {
+    return serializeBigIntIds({
       id: user.id,
       nickname: user.nickname,
       status: toSessionStatus(user.status),
       permissions,
-    };
+    });
   }
 
-  private async createSession(userId: string) {
+  private async createSession(userId: DatabaseId) {
     const sessionToken = createOpaqueToken();
 
     await this.prisma.userSession.create({

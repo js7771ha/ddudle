@@ -6,6 +6,7 @@ import { UserStatus } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { asExternalId, asHeaderId } from './id-helpers';
 import {
   cleanupDatabases,
   createTestDatabaseUrl,
@@ -72,19 +73,19 @@ describe('reports', () => {
 
     const response = await request(app.getHttpServer())
       .post('/reports')
-      .set('x-user-id', reporter.id)
+      .set('x-user-id', asHeaderId(reporter.id))
       .send({
         targetType: 'POST',
-        targetId: post.id,
+        targetId: asExternalId(post.id),
         reason: 'spam',
       });
 
     expect(response.status).toBe(201);
     expect(response.body).toEqual(
       expect.objectContaining({
-        reporterId: reporter.id,
+        reporterId: asExternalId(reporter.id),
         targetType: 'POST',
-        targetId: post.id,
+        targetId: asExternalId(post.id),
         reason: 'spam',
         status: 'OPEN',
       }),
@@ -119,10 +120,10 @@ describe('reports', () => {
 
     const response = await request(app.getHttpServer())
       .post('/reports')
-      .set('x-user-id', reporter.id)
+      .set('x-user-id', asHeaderId(reporter.id))
       .send({
         targetType: 'POST',
-        targetId: post.id,
+        targetId: asExternalId(post.id),
         reason: 'spam',
       });
 
@@ -182,7 +183,7 @@ describe('reports', () => {
       .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
       .send({
         targetType: 'POST',
-        targetId: post.id,
+        targetId: asExternalId(post.id),
         reason: 'abuse',
       });
 
@@ -190,7 +191,7 @@ describe('reports', () => {
     expect(response.body).toEqual(
       expect.objectContaining({
         targetType: 'POST',
-        targetId: post.id,
+        targetId: asExternalId(post.id),
         reason: 'abuse',
         status: 'OPEN',
       }),

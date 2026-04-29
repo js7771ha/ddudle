@@ -9,7 +9,7 @@ type SearchPageProps = {
 };
 
 type SearchResult = {
-  id: string;
+  id: number;
   title: string;
   contentMarkdown: string;
   createdAt: string;

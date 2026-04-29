@@ -60,7 +60,7 @@ export function PostList({ posts, buildPostHref = defaultPostHref, middleAdSlot 
               
               <tr style={{ cursor: 'pointer' }}>
                 <td style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
-                  {post.id.slice(-4).toUpperCase()}
+                  {formatPostNumber(post.id)}
                 </td>
                 <td className="title">
                   <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -124,4 +124,8 @@ function formatDate(dateStr: string) {
 
 function defaultPostHref(post: PublicBoardPostSummary) {
   return `/posts/${post.id}`;
+}
+
+function formatPostNumber(postId: number) {
+  return String(postId).padStart(4, '0').slice(-4);
 }

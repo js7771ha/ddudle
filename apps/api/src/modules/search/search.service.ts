@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AccessRule, IdentityMode } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializeBigIntIds } from '../../prisma/prisma-id';
 import { serializePublicAuthorName } from '../boards/public-serialization';
 
 const SEARCH_RESULT_LIMIT = 30;
@@ -79,7 +80,7 @@ export class SearchService {
       },
     });
 
-    return {
+    return serializeBigIntIds({
       items: posts.map((post) => ({
         id: post.id,
         title: post.title,
@@ -94,6 +95,6 @@ export class SearchService {
           name: post.board.name,
         },
       })),
-    };
+    });
   }
 }

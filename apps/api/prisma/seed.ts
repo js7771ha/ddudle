@@ -20,27 +20,33 @@ async function main() {
     create: { name: 'operator' },
   });
 
-  for (const code of permissionCodes) {
-    const permission = await prisma.permission.upsert({
-      where: { code },
-      update: {},
-      create: { code },
-    });
+  const permissions = await Promise.all(
+    permissionCodes.map((code) =>
+      prisma.permission.upsert({
+        where: { code },
+        update: {},
+        create: { code },
+      }),
+    ),
+  );
 
-    await prisma.rolePermission.upsert({
-      where: {
-        roleId_permissionId: {
+  await prisma.$transaction(
+    permissions.map((permission) =>
+      prisma.rolePermission.upsert({
+        where: {
+          roleId_permissionId: {
+            roleId: operatorRole.id,
+            permissionId: permission.id,
+          },
+        },
+        update: {},
+        create: {
           roleId: operatorRole.id,
           permissionId: permission.id,
         },
-      },
-      update: {},
-      create: {
-        roleId: operatorRole.id,
-        permissionId: permission.id,
-      },
-    });
-  }
+      }),
+    ),
+  );
 }
 
 main()

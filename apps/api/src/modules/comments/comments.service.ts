@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DatabaseId,
+  parseDatabaseId,
+  serializeBigIntIds,
+} from '../../prisma/prisma-id';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UploadsService } from '../uploads/uploads.service';
@@ -13,7 +18,8 @@ export class CommentsService {
     private readonly uploadsService: UploadsService,
   ) {}
 
-  async create(postId: string, userId: string, dto: CreateCommentDto) {
+  async create(postIdInput: string, userId: DatabaseId, dto: CreateCommentDto) {
+    const postId = parseDatabaseId(postIdInput, 'postId');
     const post = await this.prisma.post.findUnique({
       where: { id: postId },
       include: {
@@ -35,7 +41,7 @@ export class CommentsService {
     );
     await this.uploadsService.assertOwnedAttachments(userId, dto.imageObjectKeys);
 
-    return this.prisma.comment.create({
+    const comment = await this.prisma.comment.create({
       data: {
         postId,
         authorId: userId,
@@ -43,6 +49,8 @@ export class CommentsService {
         imageObjectKeys: toJsonArray(dto.imageObjectKeys),
       },
     });
+
+    return serializeBigIntIds(comment);
   }
 }
 
