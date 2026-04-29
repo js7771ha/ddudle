@@ -2,17 +2,24 @@
 
 import { useState, useTransition } from 'react';
 import { updateAdminBoard } from './admin-api';
-import type { AdminBoard, AdminBoardEditorInput } from './admin-types';
+import type {
+  AdminBoard,
+  AdminBoardCreateRequest,
+  AdminBoardEditorValues,
+  AdminBoardUpdateRequest,
+} from './admin-types';
 
 type BoardEditorFormProps = {
   mode: 'create' | 'edit';
   initialBoard?: AdminBoard;
   submitLabel: string;
-  onSubmit?: (payload: AdminBoardEditorInput) => Promise<unknown>;
+  onSubmit?: (payload: AdminBoardCreateRequest | AdminBoardUpdateRequest) => Promise<unknown>;
   editSlug?: string;
+  availableParents?: AdminBoard[];
+  selectedParentId?: number | null;
 };
 
-const defaultBoardValues: AdminBoardEditorInput = {
+const defaultBoardValues: AdminBoardEditorValues = {
   name: '',
   slug: '',
   sortOrder: 0,
@@ -32,11 +39,19 @@ export function BoardEditorForm({
   submitLabel,
   onSubmit,
   editSlug,
+  availableParents = [],
+  selectedParentId,
 }: BoardEditorFormProps) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const values = initialBoard ?? defaultBoardValues;
+  const parentOptions = availableParents.filter((board) => board.depth < 3);
+  const [selectedParentIdValue, setSelectedParentIdValue] = useState(() =>
+    resolveSelectedParentId(selectedParentId, parentOptions),
+  );
+  const selectedParent = parentOptions.find((board) => String(board.id) === selectedParentIdValue) ?? null;
+  const createDepth = selectedParent ? selectedParent.depth + 1 : 1;
   const submitAction = resolveSubmitAction({ mode, onSubmit, initialBoard, editSlug });
 
   return (
@@ -47,10 +62,12 @@ export function BoardEditorForm({
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
 
-        let payload: AdminBoardEditorInput;
+        let payload: AdminBoardCreateRequest | AdminBoardUpdateRequest;
 
         try {
-          payload = readBoardEditorPayload(formData);
+          payload = mode === 'create'
+            ? readBoardCreatePayload(formData, parentOptions)
+            : readBoardUpdatePayload(formData);
         } catch (caughtError: unknown) {
           setError(
             caughtError instanceof Error
@@ -65,7 +82,7 @@ export function BoardEditorForm({
           void submitAction(payload)
             .then((result) => {
               if (mode === 'edit' && isAdminBoard(result) && typeof window !== 'undefined') {
-                window.location.assign(`/admin/boards/${result.slug}`);
+                window.location.assign(`/admin/boards/${encodeURIComponent(result.pathSlug)}`);
                 return;
               }
 
@@ -98,6 +115,57 @@ export function BoardEditorForm({
         {error ? <p style={errorStyle}>{error}</p> : null}
       </div>
 
+      {mode === 'create' ? (
+        <div style={helperPanelStyle}>
+          <div style={helperPanelHeaderStyle}>
+            <strong style={{ fontSize: '13px', color: '#0f172a' }}>트리 위치</strong>
+            <span style={helperPillStyle}>{createDepth}depth</span>
+          </div>
+          <label style={controlLabelStyle}>
+            <span>상위 게시판</span>
+            <select
+              name="parentId"
+              defaultValue={selectedParentIdValue}
+              disabled={isPending}
+              onChange={(event) => {
+                setSelectedParentIdValue(event.currentTarget.value);
+              }}
+              style={selectStyle}
+            >
+              <option value="">최상위 게시판 (1depth)</option>
+              {parentOptions.map((board) => (
+                <option key={board.id} value={String(board.id)}>
+                  {board.name} · {board.pathSlug}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p style={helperTextStyle}>
+            {selectedParent
+              ? `선택한 부모 아래에 ${createDepth}depth 게시판이 생성됩니다.`
+              : '부모를 선택하지 않으면 최상위 1depth 게시판이 생성됩니다.'}
+          </p>
+        </div>
+      ) : null}
+
+      {mode === 'edit' && initialBoard ? (
+        <div style={helperPanelStyle}>
+          <div style={helperPanelHeaderStyle}>
+            <strong style={{ fontSize: '13px', color: '#0f172a' }}>트리 고정 정보</strong>
+            <span style={helperPillStyle}>{initialBoard.depth}depth</span>
+          </div>
+          <div style={metaGridStyle}>
+            <span style={metaTextStyle}>경로: {initialBoard.pathSlug}</span>
+            <span style={metaTextStyle}>
+              상위 게시판: {initialBoard.parentId === null ? '최상위 게시판' : `보드 ID ${initialBoard.parentId}`}
+            </span>
+          </div>
+          <p style={helperTextStyle}>
+            slug, depth, parent는 공개 라우팅 안정성을 위해 편집할 수 없습니다.
+          </p>
+        </div>
+      ) : null}
+
       <div style={fieldGridStyle}>
         <label style={controlLabelStyle}>
           <span>게시판 이름</span>
@@ -120,7 +188,9 @@ export function BoardEditorForm({
             required
             disabled={isPending}
             placeholder="예: free"
-            style={inputStyle}
+            readOnly={mode === 'edit'}
+            aria-readonly={mode === 'edit'}
+            style={mode === 'edit' ? readOnlyInputStyle : inputStyle}
           />
         </label>
         <label style={controlLabelStyle}>
@@ -265,13 +335,14 @@ function resolveSubmitAction({
   }
 
   if (mode === 'edit') {
-    const boardSlug = editSlug ?? initialBoard?.slug;
+    const boardSlug = editSlug ?? initialBoard?.pathSlug ?? initialBoard?.slug;
 
     if (!boardSlug) {
       throw new Error('게시판 저장 경로를 확인할 수 없습니다.');
     }
 
-    return (payload: AdminBoardEditorInput) => updateAdminBoard(boardSlug, payload);
+    return (payload: AdminBoardCreateRequest | AdminBoardUpdateRequest) =>
+      updateAdminBoard(boardSlug, payload as AdminBoardUpdateRequest);
   }
 
   throw new Error('게시판 저장 핸들러가 설정되지 않았습니다.');
@@ -280,11 +351,11 @@ function resolveSubmitAction({
 function isAdminBoard(value: unknown): value is AdminBoard {
   return typeof value === 'object'
     && value !== null
-    && 'slug' in value
-    && typeof value.slug === 'string';
+    && 'pathSlug' in value
+    && typeof value.pathSlug === 'string';
 }
 
-function readBoardEditorPayload(formData: FormData): AdminBoardEditorInput {
+function readBoardEditorValues(formData: FormData): AdminBoardEditorValues {
   const name = String(formData.get('name') ?? '').trim();
   const slug = String(formData.get('slug') ?? '').trim();
   const sortOrderValue = Number(formData.get('sortOrder'));
@@ -306,14 +377,73 @@ function readBoardEditorPayload(formData: FormData): AdminBoardEditorInput {
     slug,
     sortOrder: sortOrderValue,
     isActive: formData.get('isActive') === 'on',
-    identityMode: String(formData.get('identityMode')) as AdminBoardEditorInput['identityMode'],
-    readRule: String(formData.get('readRule')) as AdminBoardEditorInput['readRule'],
-    writeRule: String(formData.get('writeRule')) as AdminBoardEditorInput['writeRule'],
+    identityMode: String(formData.get('identityMode')) as AdminBoardEditorValues['identityMode'],
+    readRule: String(formData.get('readRule')) as AdminBoardEditorValues['readRule'],
+    writeRule: String(formData.get('writeRule')) as AdminBoardEditorValues['writeRule'],
     boardTopAd: formData.get('boardTopAd') === 'on',
     boardListMiddleAd: formData.get('boardListMiddleAd') === 'on',
     postTopAd: formData.get('postTopAd') === 'on',
     postBottomAd: formData.get('postBottomAd') === 'on',
   };
+}
+
+function readBoardCreatePayload(
+  formData: FormData,
+  availableParents: AdminBoard[],
+): AdminBoardCreateRequest {
+  const values = readBoardEditorValues(formData);
+  const rawParentId = String(formData.get('parentId') ?? '').trim();
+
+  if (!rawParentId) {
+    return {
+      ...values,
+      depth: 1,
+      parentId: null,
+    };
+  }
+
+  const parentId = Number(rawParentId);
+  const parent = availableParents.find((board) => board.id === parentId);
+
+  if (!Number.isInteger(parentId) || !parent) {
+    throw new Error('상위 게시판을 다시 선택해 주세요.');
+  }
+
+  return {
+    ...values,
+    depth: parent.depth + 1,
+    parentId,
+  };
+}
+
+function readBoardUpdatePayload(formData: FormData): AdminBoardUpdateRequest {
+  const editableValues = readBoardEditorValues(formData);
+
+  return {
+    name: editableValues.name,
+    sortOrder: editableValues.sortOrder,
+    isActive: editableValues.isActive,
+    identityMode: editableValues.identityMode,
+    readRule: editableValues.readRule,
+    writeRule: editableValues.writeRule,
+    boardTopAd: editableValues.boardTopAd,
+    boardListMiddleAd: editableValues.boardListMiddleAd,
+    postTopAd: editableValues.postTopAd,
+    postBottomAd: editableValues.postBottomAd,
+  };
+}
+
+function resolveSelectedParentId(
+  selectedParentId: number | null | undefined,
+  availableParents: AdminBoard[],
+) {
+  if (selectedParentId == null) {
+    return '';
+  }
+
+  return availableParents.some((board) => board.id === selectedParentId)
+    ? String(selectedParentId)
+    : '';
 }
 
 const formStyle = {
@@ -354,7 +484,58 @@ const inputStyle = {
   color: '#0f172a',
 };
 
+const readOnlyInputStyle = {
+  ...inputStyle,
+  background: '#f8fafc',
+  color: '#475467',
+};
+
 const selectStyle = inputStyle;
+
+const helperPanelStyle = {
+  display: 'grid',
+  gap: '12px',
+  padding: '18px 20px',
+  borderRadius: '18px',
+  border: '1px solid rgba(15, 23, 42, 0.08)',
+  background: '#ffffff',
+};
+
+const helperPanelHeaderStyle = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '12px',
+};
+
+const helperPillStyle = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  padding: '4px 10px',
+  borderRadius: '999px',
+  background: '#e0f2fe',
+  color: '#075985',
+  fontSize: '12px',
+  fontWeight: 800,
+};
+
+const helperTextStyle = {
+  margin: 0,
+  fontSize: '13px',
+  lineHeight: 1.6,
+  color: '#667085',
+};
+
+const metaGridStyle = {
+  display: 'grid',
+  gap: '6px',
+};
+
+const metaTextStyle = {
+  fontSize: '13px',
+  color: '#334155',
+  lineHeight: 1.5,
+};
 
 const togglePanelStyle = {
   display: 'grid',

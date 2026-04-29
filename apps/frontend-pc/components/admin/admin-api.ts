@@ -47,7 +47,7 @@ async function readAdminBoardResponse<
 }
 
 export async function updateAdminBoardVisibility(slug: string, isActive: boolean): Promise<AdminBoard> {
-  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}/visibility`, {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${encodeURIComponent(slug)}/visibility`, {
     method: 'PATCH',
     credentials: 'include',
     headers: {
@@ -84,7 +84,7 @@ export async function updateAdminBoard(
   slug: string,
   payload: AdminBoardUpdateRequest,
 ): Promise<AdminBoard> {
-  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${slug}`, {
+  const response = await fetch(`${getClientApiBaseUrl()}/admin/boards/${encodeURIComponent(slug)}`, {
     method: 'PATCH',
     credentials: 'include',
     headers: {

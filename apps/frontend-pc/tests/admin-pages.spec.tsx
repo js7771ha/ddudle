@@ -234,8 +234,16 @@ describe('admin SSR pages', () => {
     expect(html).toContain('보드 ID 1');
     expect(html).toContain('보드 ID 2');
     expect(html).toContain('보드 ID 3');
+    expect(html).toContain('1depth');
+    expect(html).toContain('2depth');
+    expect(html).toContain('3depth');
+    expect(html).toContain('community/hobby');
+    expect(html).toContain('community/hobby/photo');
     expect(html).toContain('수정');
     expect(html).toContain('href="/admin/boards/community"');
+    expect(html).toContain('하위 추가');
+    expect(html).toContain('href="/admin/boards/new?parentId=1"');
+    expect(html).toContain('href="/admin/boards/new?parentId=2"');
     expect(html).toContain('숨김');
     expect(html).toContain('게시판 광고: 상단 노출 / 리스트 숨김');
     expect(html).toContain('본문 광고: 상단 숨김 / 하단 노출');
@@ -256,15 +264,134 @@ describe('admin SSR pages', () => {
       status: 'active',
       permissions: ['board.manage'],
     });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          {
+            id: 1,
+            slug: 'community',
+            name: '커뮤니티',
+            isActive: true,
+            sortOrder: 1,
+            depth: 1,
+            parentId: null,
+            pathSlug: 'community',
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
+          },
+          {
+            id: 2,
+            slug: 'hobby',
+            name: '취미',
+            isActive: true,
+            sortOrder: 2,
+            depth: 2,
+            parentId: 1,
+            pathSlug: 'community/hobby',
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
+          },
+        ],
+      }),
+    );
 
     const { default: AdminBoardNewPage } = await import('../app/admin/boards/new/page');
-    const html = renderToStaticMarkup(await AdminBoardNewPage());
+    const html = renderToStaticMarkup(
+      await AdminBoardNewPage({
+        searchParams: Promise.resolve({}),
+      }),
+    );
 
     expect(html).toContain('data-admin-page-header');
     expect(html).toContain('data-admin-section');
     expect(html).toContain('새 게시판');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('게시판 생성');
+    expect(html).toContain('name="parentId"');
+    expect(html).toContain('최상위 게시판 (1depth)');
+    expect(html).toContain('커뮤니티 · community');
+    expect(html).toContain('취미 · community/hobby');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards', {
+      cache: 'no-store',
+      headers: {
+        cookie: 'ddudle_session=opaque-session',
+      },
+    });
+  });
+
+  it('신규 게시판 페이지가 선택된 부모 기준으로 하위 depth 생성을 안내한다', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 1,
+      nickname: 'operator',
+      status: 'active',
+      permissions: ['board.manage'],
+    });
+    cookiesMock.mockResolvedValue({
+      getAll: () => [{ name: 'ddudle_session', value: 'opaque-session' }],
+    });
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          {
+            id: 1,
+            slug: 'community',
+            name: '커뮤니티',
+            isActive: true,
+            sortOrder: 1,
+            depth: 1,
+            parentId: null,
+            pathSlug: 'community',
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
+          },
+          {
+            id: 2,
+            slug: 'hobby',
+            name: '취미',
+            isActive: true,
+            sortOrder: 2,
+            depth: 2,
+            parentId: 1,
+            pathSlug: 'community/hobby',
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
+          },
+        ],
+      }),
+    );
+
+    const { default: AdminBoardNewPage } = await import('../app/admin/boards/new/page');
+    const html = renderToStaticMarkup(
+      await AdminBoardNewPage({
+        searchParams: Promise.resolve({ parentId: '2' }),
+      }),
+    );
+
+    expect(html).toContain('선택한 부모 아래에 3depth 게시판이 생성됩니다.');
+    expect(html).toContain('<option value="2" selected="">취미 · community/hobby</option>');
   });
 
   it('상세 페이지가 게시판 초기값을 채운 편집 폼을 렌더링한다', async () => {
@@ -313,8 +440,11 @@ describe('admin SSR pages', () => {
     expect(html).toContain('취미');
     expect(html).toContain('slug: hobby');
     expect(html).toContain('정렬 순서: 2');
+    expect(html).toContain('2depth');
+    expect(html).toContain('community/hobby');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('name="slug"');
+    expect(html).toContain('readOnly=""');
     expect(html).toContain('value="hobby"');
     expect(html).toContain('<option value="PUBLIC" selected="">전체 공개</option>');
     expect(html).toContain('게시판 광고');
@@ -328,6 +458,8 @@ describe('admin SSR pages', () => {
     expect(html).toContain('name="postTopAd"');
     expect(html).toContain('name="postBottomAd"');
     expect(html).toContain('게시판 저장');
+    expect(html).not.toContain('name="parentId"');
+    expect(html).not.toContain('name="depth"');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/hobby', {
       cache: 'no-store',
       headers: {
