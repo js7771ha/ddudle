@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserStatus, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId, parseDatabaseId } from '../../prisma/prisma-id';
 import { hashOpaqueToken, readSessionToken } from '../auth/session';
 import { UsersService } from '../users/users.service';
 
@@ -14,7 +15,7 @@ export class AccessPolicyService {
   resolveActorId(interimHeaderUserId: string | undefined) {
     const userId = interimHeaderUserId?.trim();
     if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
-      return userId;
+      return parseDatabaseId(userId, 'x-user-id');
     }
 
     throw new UnauthorizedException('authentication required');
@@ -23,7 +24,7 @@ export class AccessPolicyService {
   async resolveSessionActorId(interimHeaderUserId: string | undefined, request?: RequestLike) {
     const userId = interimHeaderUserId?.trim();
     if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
-      return userId;
+      return parseDatabaseId(userId, 'x-user-id');
     }
 
     const sessionToken = readSessionToken(request?.headers?.cookie);
@@ -57,7 +58,7 @@ export class AccessPolicyService {
   ) {
     const userId = interimHeaderUserId?.trim();
     if (userId && process.env.ALLOW_INTERIM_USER_ID_HEADER === 'true') {
-      return userId;
+      return parseDatabaseId(userId, 'x-user-id');
     }
 
     const sessionToken = readSessionToken(request?.headers?.cookie);
@@ -81,7 +82,7 @@ export class AccessPolicyService {
     return session?.userId ?? null;
   }
 
-  async assertCanWrite(rule: WriteAccessRule, userId: string) {
+  async assertCanWrite(rule: WriteAccessRule, userId: DatabaseId) {
     const user = await this.usersService.findById(userId);
 
     if (!user) {
@@ -97,7 +98,7 @@ export class AccessPolicyService {
     }
   }
 
-  assertVerifiedMember(userId: string) {
+  assertVerifiedMember(userId: DatabaseId) {
     return this.assertCanWrite(WriteAccessRule.VERIFIED_MEMBER, userId);
   }
 }

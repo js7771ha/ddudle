@@ -1,23 +1,26 @@
 import { Injectable } from '@nestjs/common';
 import { ModerationType, ReportTarget } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId, serializeBigIntIds } from '../../prisma/prisma-id';
 
 type CreateModerationActionInput = {
-  actorId: string;
+  actorId: DatabaseId;
   actionType: ModerationType;
   targetType: ReportTarget;
-  targetId: string;
+  targetId: DatabaseId;
   note: string;
-  reportId?: string;
+  reportId?: DatabaseId;
 };
 
 @Injectable()
 export class ModerationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  createAction(input: CreateModerationActionInput) {
-    return this.prisma.moderationAction.create({
+  async createAction(input: CreateModerationActionInput) {
+    const action = await this.prisma.moderationAction.create({
       data: input,
     });
+
+    return serializeBigIntIds(action);
   }
 }

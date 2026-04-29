@@ -6,6 +6,7 @@ import request from 'supertest';
 import { UserStatus } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { asExternalId, asHeaderId } from './id-helpers';
 import {
   cleanupDatabases,
   createTestDatabaseUrl,
@@ -61,7 +62,7 @@ describe('posts and comments', () => {
 
     const response = await request(app.getHttpServer())
       .post('/boards/spoofed-header/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'hello',
         contentMarkdown: '# hello',
@@ -77,7 +78,7 @@ describe('posts and comments', () => {
 
     const response = await request(app.getHttpServer())
       .post('/boards/verified-only/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'hello',
         contentMarkdown: '# hello',
@@ -94,7 +95,7 @@ describe('posts and comments', () => {
 
     const response = await request(app.getHttpServer())
       .post('/boards/validated-post/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: '   ',
         contentMarkdown: '   ',
@@ -117,7 +118,7 @@ describe('posts and comments', () => {
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/free-verified/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
         contentMarkdown: '# hello',
@@ -128,13 +129,13 @@ describe('posts and comments', () => {
       expect.objectContaining({
         title: 'First post',
         contentMarkdown: '# hello',
-        authorId: user.id,
+        authorId: asExternalId(user.id),
       }),
     );
 
     const commentResponse = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         contentMarkdown: 'nice post',
       });
@@ -143,7 +144,7 @@ describe('posts and comments', () => {
     expect(commentResponse.body).toEqual(
       expect.objectContaining({
         postId: postResponse.body.id,
-        authorId: user.id,
+        authorId: asExternalId(user.id),
         contentMarkdown: 'nice post',
       }),
     );
@@ -238,7 +239,7 @@ describe('posts and comments', () => {
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/anonymous-images/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'Image post',
         contentMarkdown: '# images',
@@ -249,7 +250,7 @@ describe('posts and comments', () => {
 
     const commentResponse = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         contentMarkdown: 'comment image',
         imageObjectKeys: [commentImageObjectKey],
@@ -296,7 +297,7 @@ describe('posts and comments', () => {
 
     const response = await request(app.getHttpServer())
       .post('/boards/post-attachment-ownership/posts')
-      .set('x-user-id', writer.id)
+      .set('x-user-id', asHeaderId(writer.id))
       .send({
         title: 'Blocked post',
         contentMarkdown: '# blocked',
@@ -315,7 +316,7 @@ describe('posts and comments', () => {
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/comment-attachment-ownership/posts')
-      .set('x-user-id', commenter.id)
+      .set('x-user-id', asHeaderId(commenter.id))
       .send({
         title: 'Comment target',
         contentMarkdown: '# target',
@@ -337,7 +338,7 @@ describe('posts and comments', () => {
 
     const response = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
-      .set('x-user-id', commenter.id)
+      .set('x-user-id', asHeaderId(commenter.id))
       .send({
         contentMarkdown: 'blocked comment',
         imageObjectKeys: [ownedKey, foreignKey],
@@ -377,8 +378,15 @@ describe('posts and comments', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
+      adPolicy: {
+        boardSlug: 'public-post-detail',
+        boardTopAd: false,
+        boardListMiddleAd: false,
+        postTopAd: false,
+        postBottomAd: false,
+      },
       post: {
-        id: post.id,
+        id: asExternalId(post.id),
         title: 'Public post',
         contentMarkdown: '# hello world',
         createdAt: '2026-04-16T09:00:00.000Z',
@@ -413,7 +421,7 @@ describe('posts and comments', () => {
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/validated-comment/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
         contentMarkdown: '# hello',
@@ -423,7 +431,7 @@ describe('posts and comments', () => {
 
     const commentResponse = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         contentMarkdown: '   ',
       });
@@ -444,7 +452,7 @@ describe('posts and comments', () => {
 
     const postResponse = await request(app.getHttpServer())
       .post('/boards/validated-comment-route/posts')
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
         contentMarkdown: '# hello',
@@ -456,7 +464,7 @@ describe('posts and comments', () => {
 
     const commentResponse = await request(app.getHttpServer())
       .post(`/posts/${postResponse.body.id}/comments`)
-      .set('x-user-id', user.id)
+      .set('x-user-id', asHeaderId(user.id))
       .send({
         contentMarkdown: '   ',
       });
@@ -489,13 +497,13 @@ async function createBoard(prisma: PrismaService, slug: string) {
 
 async function uploadOwnedImage(
   app: INestApplication,
-  userId: string,
+  userId: bigint,
   filename: string,
   body: Buffer,
 ) {
   const presignResponse = await request(app.getHttpServer())
     .post('/uploads/presign')
-    .set('x-user-id', userId)
+    .set('x-user-id', asHeaderId(userId))
     .send({
       filename,
       mimeType: 'image/png',
@@ -505,7 +513,7 @@ async function uploadOwnedImage(
 
   await request(app.getHttpServer())
     .put(`/uploads/${presignResponse.body.objectKey}`)
-    .set('x-user-id', userId)
+    .set('x-user-id', asHeaderId(userId))
     .set('content-type', 'image/png')
     .send(body)
     .expect(200);

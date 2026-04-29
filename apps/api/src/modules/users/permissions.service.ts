@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId } from '../../prisma/prisma-id';
 
 @Injectable()
 export class PermissionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async hasPermission(userId: string, code: string) {
+  async hasPermission(userId: DatabaseId, code: string) {
     const assignment = await this.prisma.userRole.findFirst({
       where: {
         userId,
@@ -24,7 +25,7 @@ export class PermissionsService {
     return Boolean(assignment);
   }
 
-  async listPermissionCodes(userId: string) {
+  async listPermissionCodes(userId: DatabaseId) {
     const assignments = await this.prisma.userRole.findMany({
       where: { userId },
       select: {

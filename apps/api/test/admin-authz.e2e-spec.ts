@@ -635,7 +635,7 @@ describe('admin authorization', () => {
     expect(listResponse.body).toEqual({
       items: expect.arrayContaining([
         expect.objectContaining({
-          id: target.id,
+          id: expect.any(Number),
           nickname: target.nickname,
           status: 'ACTIVE',
         }),
@@ -797,7 +797,7 @@ async function createUser(prisma: PrismaService, nicknamePrefix: string) {
   return { ...user, email, password };
 }
 
-async function assignPermission(prisma: PrismaService, userId: string, code: string) {
+async function assignPermission(prisma: PrismaService, userId: bigint, code: string) {
   const permission = await prisma.permission.upsert({
     where: { code },
     update: {},
@@ -829,6 +829,7 @@ async function loginAs(app: INestApplication, email: string, password: string) {
     .send({ email, password });
 
   expect(response.status).toBe(201);
+  expect(response.body.id).toEqual(expect.any(Number));
 
   const cookie = response.headers['set-cookie']?.[0];
 

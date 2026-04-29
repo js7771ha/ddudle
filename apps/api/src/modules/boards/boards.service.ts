@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { serializeBigIntIds } from '../../prisma/prisma-id';
 import { serializePublicAuthorName } from './public-serialization';
 
 const publicBoardWithPolicy = {
@@ -83,7 +84,7 @@ export class BoardsService {
       throw new NotFoundException(`board not found: ${slug}`);
     }
 
-    return {
+    return serializeBigIntIds({
       board: {
         slug: board.slug,
         name: board.name,
@@ -107,7 +108,7 @@ export class BoardsService {
         postTopAd: board.policy?.postTopAd ?? false,
         postBottomAd: board.policy?.postBottomAd ?? false,
       },
-    };
+    });
   }
 }
 

@@ -9,6 +9,11 @@ import { randomUUID } from 'node:crypto';
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, extname } from 'node:path';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DatabaseId,
+  parseOptionalDatabaseId,
+  stringifyDatabaseId,
+} from '../../prisma/prisma-id';
 import { CreateUploadDto } from './dto/create-upload.dto';
 
 const allowedImageTypes = new Map<string, Set<string>>([
@@ -22,12 +27,12 @@ const allowedImageTypes = new Map<string, Set<string>>([
 export class UploadsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createPresignedUpload(_userId: string, dto: CreateUploadDto) {
+  async createPresignedUpload(_userId: DatabaseId, dto: CreateUploadDto) {
     const extension = this.assertImage(dto.filename, dto.mimeType, dto.size);
     const baseUrl = this.getUploadBaseUrl();
     const objectKey = `attachments/${randomUUID()}${extension || ''}`;
     const grant = {
-      ownerId: _userId,
+      ownerId: stringifyDatabaseId(_userId),
       contentType: dto.mimeType,
       maxBytes: dto.size,
       expiresAt: new Date(Date.now() + 900 * 1000).toISOString(),
@@ -47,7 +52,7 @@ export class UploadsService {
 
   async storeUploadedObject(
     objectKey: string,
-    ownerId: string,
+    ownerId: DatabaseId,
     body: AsyncIterable<Buffer | string>,
     contentType: string | undefined,
   ) {
@@ -59,7 +64,7 @@ export class UploadsService {
       throw new NotFoundException('upload grant not found');
     }
 
-    if (grant.ownerId !== ownerId) {
+    if (grant.ownerId !== stringifyDatabaseId(ownerId)) {
       throw new NotFoundException('upload grant not found');
     }
 
@@ -104,7 +109,7 @@ export class UploadsService {
       `${filePath}.metadata.json`,
       JSON.stringify({
         contentType: normalizedContentType,
-        ownerId,
+      ownerId: stringifyDatabaseId(ownerId),
       } satisfies StoredUploadMetadata),
     );
     await this.consumeUploadGrant(objectKey);
@@ -126,7 +131,7 @@ export class UploadsService {
         contentType: storedMetadata.contentType
           ? this.normalizeStoredContentType(objectKey, storedMetadata.contentType)
           : this.readStoredContentType(objectKey, metadata),
-        ownerId: storedMetadata.ownerId ?? null,
+        ownerId: parseOptionalDatabaseId(storedMetadata.ownerId, 'ownerId'),
       };
     } catch {
       throw new NotFoundException('uploaded object not found');
@@ -136,7 +141,7 @@ export class UploadsService {
   async isPublicAttachment(objectKey: string) {
     this.assertObjectKey(objectKey);
     const [postRows, commentRows] = await Promise.all([
-      this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      this.prisma.$queryRaw<Array<{ id: bigint }>>(Prisma.sql`
         SELECT p.id
         FROM \`Post\` p
         INNER JOIN \`Board\` b
@@ -149,7 +154,7 @@ export class UploadsService {
           AND JSON_CONTAINS(p.imageObjectKeys, JSON_ARRAY(${objectKey}))
         LIMIT 1
       `),
-      this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      this.prisma.$queryRaw<Array<{ id: bigint }>>(Prisma.sql`
         SELECT c.id
         FROM \`Comment\` c
         INNER JOIN \`Post\` p
@@ -169,7 +174,7 @@ export class UploadsService {
     return postRows.length > 0 || commentRows.length > 0;
   }
 
-  async assertOwnedAttachments(ownerId: string, objectKeys: string[] | undefined) {
+  async assertOwnedAttachments(ownerId: DatabaseId, objectKeys: string[] | undefined) {
     if (!objectKeys || objectKeys.length === 0) {
       return;
     }
@@ -252,7 +257,7 @@ export class UploadsService {
     }
   }
 
-  private async assertOwnedAttachment(ownerId: string, objectKey: string) {
+  private async assertOwnedAttachment(ownerId: DatabaseId, objectKey: string) {
     this.assertObjectKey(objectKey);
     const filePath = this.getStoragePath(objectKey);
 
@@ -263,7 +268,7 @@ export class UploadsService {
       ]);
       const storedMetadata = this.readStoredMetadata(metadata[1]);
 
-      if (storedMetadata.ownerId !== ownerId) {
+      if (storedMetadata.ownerId !== stringifyDatabaseId(ownerId)) {
         throw new NotFoundException('uploaded object not found');
       }
     } catch (error) {

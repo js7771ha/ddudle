@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import {
+  DatabaseId,
+  parseDatabaseId,
+  serializeBigIntIds,
+} from '../../prisma/prisma-id';
 import { AccessPolicyService } from '../boards/access-policy.service';
 import { readImageObjectKeys, serializePublicAuthorName } from '../boards/public-serialization';
 import { CreatePostDto } from './dto/create-post.dto';
@@ -16,7 +21,7 @@ export class PostsService {
     private readonly uploadsService: UploadsService,
   ) {}
 
-  async create(boardSlug: string, userId: string, dto: CreatePostDto) {
+  async create(boardSlug: string, userId: DatabaseId, dto: CreatePostDto) {
     const board = await this.prisma.board.findUnique({
       where: { slug: boardSlug },
       include: { policy: true },
@@ -32,7 +37,7 @@ export class PostsService {
     );
     await this.uploadsService.assertOwnedAttachments(userId, dto.imageObjectKeys);
 
-    return this.prisma.post.create({
+    const post = await this.prisma.post.create({
       data: {
         boardId: board.id,
         authorId: userId,
@@ -41,9 +46,12 @@ export class PostsService {
         imageObjectKeys: toJsonArray(dto.imageObjectKeys),
       },
     });
+
+    return serializeBigIntIds(post);
   }
 
-  async findPublicPost(postId: string) {
+  async findPublicPost(postIdInput: string) {
+    const postId = parseDatabaseId(postIdInput, 'postId');
     const post = await this.prisma.post.findFirst({
       where: {
         id: postId,
@@ -97,7 +105,7 @@ export class PostsService {
       throw new NotFoundException(`post not found: ${postId}`);
     }
 
-    return {
+    return serializeBigIntIds({
       post: {
         id: post.id,
         title: post.title,
@@ -130,7 +138,7 @@ export class PostsService {
         createdAt: comment.createdAt.toISOString(),
         imageObjectKeys: readImageObjectKeys(comment.imageObjectKeys),
       })),
-    };
+    });
   }
 }
 

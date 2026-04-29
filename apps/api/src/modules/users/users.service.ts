@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseId } from '../../prisma/prisma-id';
 
 type CreatePendingUserInput = {
   email: string;
@@ -29,13 +30,13 @@ export class UsersService {
     });
   }
 
-  findById(id: string) {
+  findById(id: DatabaseId) {
     return this.prisma.user.findUnique({
       where: { id },
     });
   }
 
-  async updateStatus(id: string, status: UserStatus) {
+  async updateStatus(id: DatabaseId, status: UserStatus) {
     const currentUser = await this.findById(id);
     const emailVerifiedAt = resolveEmailVerifiedAt(status, currentUser?.emailVerifiedAt ?? null);
 

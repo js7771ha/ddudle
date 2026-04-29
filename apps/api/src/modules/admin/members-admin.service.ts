@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, UserStatus } from '@prisma/client';
 import { UsersService } from '../users/users.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { parseDatabaseId, serializeDatabaseId } from '../../prisma/prisma-id';
 
 const adminMemberInclude = {
   roles: {
@@ -39,7 +40,8 @@ export class MembersAdminService {
     };
   }
 
-  async updateStatus(userId: string, status: UserStatus) {
+  async updateStatus(userIdInput: string, status: UserStatus) {
+    const userId = parseDatabaseId(userIdInput, 'userId');
     try {
       await this.usersService.updateStatus(userId, status);
 
@@ -65,7 +67,7 @@ export class MembersAdminService {
 
 function serializeMember(user: Prisma.UserGetPayload<{ include: typeof adminMemberInclude }>) {
   return {
-    id: user.id,
+    id: serializeDatabaseId(user.id),
     email: user.email,
     nickname: user.nickname,
     status: user.status,
