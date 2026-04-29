@@ -95,12 +95,19 @@ model RolePermission {
 
 model Board {
   id        BigInt       @id @default(autoincrement())
-  slug      String       @unique
+  slug      String
+  depth     Int
+  parentId  BigInt?
+  pathSlug  String       @unique
   name      String
   isActive  Boolean      @default(true)
   sortOrder Int          @default(0)
+  parent    Board?       @relation("BoardTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Board[]      @relation("BoardTree")
   policy    BoardPolicy?
   posts     Post[]
+
+  @@unique([depth, parentId, slug])
 }
 
 model BoardPolicy {
