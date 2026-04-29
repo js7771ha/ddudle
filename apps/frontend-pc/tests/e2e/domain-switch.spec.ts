@@ -87,7 +87,7 @@ test('www에서 받은 세션 쿠키는 m 도메인 API에도 전달된다', asy
 
   expect(sessionResponse.status()).toBe(200);
   expect(sessionUser).toMatchObject({
-    id: 'admin-user',
+    id: 1,
     nickname: 'admin',
     status: 'active',
   });
