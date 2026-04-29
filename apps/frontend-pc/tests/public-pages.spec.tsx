@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from '../app/layout';
 import HomePage, { HomePageContent } from '../app/page';
-import BoardPage from '../app/boards/[slug]/page';
-import PostPage from '../app/posts/[postId]/page';
+import BoardPage from '../app/[...boardPath]/page';
+import PostPage from '../app/[boardSlug]/[childSlug]/[leafSlug]/posts/[postId]/page';
 import { SiteHeader } from '../components/site-header';
 import { getSessionUser } from '../lib/auth';
 
@@ -63,7 +63,7 @@ describe('frontend-pc public SSR pages', () => {
 
     expect(html).toContain('떠들');
     expect(html).toContain('data-platform="pc"');
-    expect(html).toContain('/boards/community');
+    expect(html).toContain('/community');
     expect(html).toContain('커뮤니티');
     expect(html).toContain('검증 회원 작성');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards', {
@@ -123,7 +123,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'community' }),
+        params: Promise.resolve({ boardPath: ['community'] }),
       }),
     );
 
@@ -172,7 +172,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'hobby' }),
+        params: Promise.resolve({ boardPath: ['community', 'hobby'] }),
       }),
     );
 
@@ -180,7 +180,7 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('사진');
     expect(html).toContain('/community/hobby/photo');
     expect(html).not.toContain('글쓰기');
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/hobby', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby', {
       next: { revalidate: 30 },
     });
   });
@@ -220,7 +220,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'photo' }),
+        params: Promise.resolve({ boardPath: ['community', 'hobby', 'photo'] }),
       }),
     );
 
@@ -228,7 +228,7 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('첫 글');
     expect(html).toContain('/community/hobby/photo/posts/1');
     expect(html).toContain('글쓰기');
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/photo', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby/photo', {
       next: { revalidate: 30 },
     });
   });
@@ -266,7 +266,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await BoardPage({
-        params: Promise.resolve({ slug: 'photo' }),
+        params: Promise.resolve({ boardPath: ['community', 'hobby', 'photo'] }),
       }),
     );
 
@@ -313,7 +313,7 @@ describe('frontend-pc public SSR pages', () => {
 
     const html = renderToStaticMarkup(
       await PostPage({
-        params: Promise.resolve({ postId: '1' }),
+        params: Promise.resolve({ boardSlug: 'community', childSlug: 'hobby', leafSlug: 'photo', postId: '1' }),
       }),
     );
 
@@ -374,7 +374,7 @@ describe('frontend-pc public SSR pages', () => {
 
     await expect(
       BoardPage({
-        params: Promise.resolve({ slug: 'missing' }),
+        params: Promise.resolve({ boardPath: ['missing'] }),
       }),
     ).rejects.toMatchObject({
       digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),
@@ -388,7 +388,7 @@ describe('frontend-pc public SSR pages', () => {
 
     await expect(
       PostPage({
-        params: Promise.resolve({ postId: 'missing' }),
+        params: Promise.resolve({ boardSlug: 'missing', childSlug: 'leaf', leafSlug: 'detail', postId: 'missing' }),
       }),
     ).rejects.toMatchObject({
       digest: expect.stringContaining('NEXT_HTTP_ERROR_FALLBACK;404'),

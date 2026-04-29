@@ -40,5 +40,5 @@ const writeRuleLabel = {
 } as const;
 
 function defaultBoardHref(board: PublicBoardSummary) {
-  return `/boards/${board.slug}`;
+  return `/${board.pathSlug}`;
 }

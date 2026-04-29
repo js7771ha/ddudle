@@ -1,6 +1,6 @@
 import { buildPcPostSeo } from '../../../lib/seo/build-post-seo';
 import type { PublicPostPageResponse } from '../../../lib/api';
-import { renderPostPage } from '../../posts/[postId]/page';
+import { renderPathPostPage } from '../../_path-post-page';
 
 export async function generateMetadata({
   params,
@@ -15,7 +15,7 @@ export async function generateMetadata({
 export default async function PostAliasPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
 
-  return renderPostPage({
+  return renderPathPostPage({
     postId: id,
     buildBoardHref: (board: PublicPostPageResponse['post']['board']) => `/board/${board.slug}`,
   });
