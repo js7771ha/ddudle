@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { UserStatus } from '@prisma/client';
 import { AppModule } from '../src/app.module';
@@ -210,7 +211,7 @@ describe('posts and comments', () => {
 
   it('persists image object keys and masks public anonymous authors on post detail responses', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'anonymous-images',
         name: 'anonymous-images board',
         policy: {
@@ -220,7 +221,7 @@ describe('posts and comments', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
     const user = await createUser(prisma, UserStatus.ACTIVE, 'anonymous-images');
     process.env[interimActorHeaderEnv] = 'true';
@@ -481,7 +482,7 @@ describe('posts and comments', () => {
 
 async function createBoard(prisma: PrismaService, slug: string) {
   return prisma.board.create({
-    data: {
+    data: rootBoardInput({
       slug,
       name: `${slug} board`,
       policy: {
@@ -491,8 +492,19 @@ async function createBoard(prisma: PrismaService, slug: string) {
           writeRule: 'VERIFIED_MEMBER',
         },
       },
-    },
+    }),
   });
+}
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
 }
 
 async function uploadOwnedImage(

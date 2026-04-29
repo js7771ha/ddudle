@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { AccessRule, IdentityMode, UserStatus, WriteAccessRule } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -177,7 +178,7 @@ async function createBoard(
   identityMode: IdentityMode = IdentityMode.NICKNAME,
 ) {
   return prisma.board.create({
-    data: {
+    data: rootBoardInput({
       slug,
       name: `${slug} board`,
       isActive,
@@ -188,8 +189,19 @@ async function createBoard(
           writeRule: WriteAccessRule.VERIFIED_MEMBER,
         },
       },
-    },
+    }),
   });
+}
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
 }
 
 async function createUser(prisma: PrismaService, nicknamePrefix: string) {

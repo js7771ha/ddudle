@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -38,7 +39,7 @@ describe('board ad policy', () => {
 
   it('returns the board ad flags for public rendering', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'free',
         name: 'Free Board',
         policy: {
@@ -52,7 +53,7 @@ describe('board ad policy', () => {
             postBottomAd: true,
           },
         },
-      },
+      }),
     });
 
     const response = await request(app.getHttpServer()).get('/boards/free/ad-policy');
@@ -69,7 +70,7 @@ describe('board ad policy', () => {
 
   it('does not leak ad policy for non-public boards', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'members-only',
         name: 'Members Only',
         policy: {
@@ -83,7 +84,7 @@ describe('board ad policy', () => {
             postBottomAd: true,
           },
         },
-      },
+      }),
     });
 
     const response = await request(app.getHttpServer()).get('/boards/members-only/ad-policy');
@@ -93,7 +94,7 @@ describe('board ad policy', () => {
 
   it('does not leak ad policy for inactive boards', async () => {
     await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'archived',
         name: 'Archived',
         isActive: false,
@@ -108,7 +109,7 @@ describe('board ad policy', () => {
             postBottomAd: true,
           },
         },
-      },
+      }),
     });
 
     const response = await request(app.getHttpServer()).get('/boards/archived/ad-policy');
@@ -116,3 +117,14 @@ describe('board ad policy', () => {
     expect(response.status).toBe(404);
   });
 });
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
+}

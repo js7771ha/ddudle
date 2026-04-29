@@ -6,12 +6,24 @@ import {
   IsInt,
   IsNotEmpty,
   Matches,
+  IsOptional,
   IsString,
 } from 'class-validator';
 
 const BOARD_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export class CreateBoardDto {
+  @Transform(({ value }) => Number(value))
+  @IsInt()
+  depth!: number;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === null || value === undefined || value === '' ? value : Number(value),
+  )
+  @IsInt()
+  parentId?: number | null;
+
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty()

@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { UserStatus } from '@prisma/client';
 import { mkdir, writeFile } from 'node:fs/promises';
 import request from 'supertest';
@@ -372,7 +373,7 @@ describe('uploads', () => {
       .expect(200);
 
     const publicBoard = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: `public-uploads-${Date.now()}`,
         name: 'Public Uploads',
         policy: {
@@ -382,10 +383,10 @@ describe('uploads', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
     const privateBoard = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: `private-uploads-${Date.now()}`,
         name: 'Private Uploads',
         policy: {
@@ -395,7 +396,7 @@ describe('uploads', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     await prisma.post.create({
@@ -467,7 +468,7 @@ describe('uploads', () => {
     ]);
 
     const publicBoard = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: `legacy-uploads-${Date.now()}`,
         name: 'Legacy Uploads',
         policy: {
@@ -477,7 +478,7 @@ describe('uploads', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     await prisma.post.create({
@@ -497,6 +498,17 @@ describe('uploads', () => {
     expect(Buffer.compare(response.body as Buffer, uploadBody)).toBe(0);
   });
 });
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
+}
 
 async function createUser(prisma: PrismaService, status: UserStatus, nicknamePrefix: string) {
   const suffix = `${nicknamePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;

@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it, jest } from '@jest/globals';
 import type { INestApplication } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { UserStatus } from '@prisma/client';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
@@ -45,7 +46,7 @@ describe('reports', () => {
 
   it('creates a post report for a verified member', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'report-board',
         name: 'Report Board',
         policy: {
@@ -55,7 +56,7 @@ describe('reports', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const author = await createUser(prisma, UserStatus.ACTIVE, 'reported-author');
@@ -94,7 +95,7 @@ describe('reports', () => {
 
   it('rejects spoofed report headers unless interim header mode is enabled', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'report-header-board',
         name: 'Report Header Board',
         policy: {
@@ -104,7 +105,7 @@ describe('reports', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const author = await createUser(prisma, UserStatus.ACTIVE, 'reported-header-author');
@@ -132,7 +133,7 @@ describe('reports', () => {
 
   it('creates a report through the cookie-backed session flow', async () => {
     const board = await prisma.board.create({
-      data: {
+      data: rootBoardInput({
         slug: 'report-cookie-board',
         name: 'Report Cookie Board',
         policy: {
@@ -142,7 +143,7 @@ describe('reports', () => {
             writeRule: 'VERIFIED_MEMBER',
           },
         },
-      },
+      }),
     });
 
     const author = await createUser(prisma, UserStatus.ACTIVE, 'reported-cookie-author');
@@ -198,6 +199,17 @@ describe('reports', () => {
     );
   });
 });
+
+function rootBoardInput(
+  data: Omit<Prisma.BoardUncheckedCreateInput, 'depth' | 'parentId' | 'pathSlug'>,
+): Prisma.BoardUncheckedCreateInput {
+  return {
+    ...data,
+    depth: 1,
+    parentId: null,
+    pathSlug: data.slug,
+  };
+}
 
 async function createUser(prisma: PrismaService, status: UserStatus, nicknamePrefix: string) {
   const suffix = `${nicknamePrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
