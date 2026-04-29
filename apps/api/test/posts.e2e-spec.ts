@@ -396,6 +396,7 @@ describe('posts and comments', () => {
         board: {
           slug: 'public-post-detail',
           name: 'public-post-detail board',
+          pathSlug: 'public-post-detail',
         },
       },
       comments: expect.any(Array),
