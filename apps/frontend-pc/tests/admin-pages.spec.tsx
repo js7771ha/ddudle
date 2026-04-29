@@ -165,10 +165,14 @@ describe('admin SSR pages', () => {
         items: [
           {
             id: 1,
-            slug: 'free',
-            name: '자유게시판',
+            slug: 'community',
+            name: '커뮤니티',
             isActive: true,
             sortOrder: 1,
+            depth: 1,
+            parentId: null,
+            pathSlug: 'community',
+            hasChildren: true,
             identityMode: 'NICKNAME',
             readRule: 'PUBLIC',
             writeRule: 'VERIFIED_MEMBER',
@@ -176,6 +180,42 @@ describe('admin SSR pages', () => {
             boardListMiddleAd: false,
             postTopAd: false,
             postBottomAd: true,
+          },
+          {
+            id: 2,
+            slug: 'hobby',
+            name: '취미',
+            isActive: true,
+            sortOrder: 2,
+            depth: 2,
+            parentId: 1,
+            pathSlug: 'community/hobby',
+            hasChildren: true,
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
+          },
+          {
+            id: 3,
+            slug: 'photo',
+            name: '사진',
+            isActive: true,
+            sortOrder: 3,
+            depth: 3,
+            parentId: 2,
+            pathSlug: 'community/hobby/photo',
+            hasChildren: false,
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+            boardTopAd: false,
+            boardListMiddleAd: false,
+            postTopAd: false,
+            postBottomAd: false,
           },
         ],
       }),
@@ -187,10 +227,17 @@ describe('admin SSR pages', () => {
     expect(html).toContain('data-admin-section');
     expect(html).toContain('등록된 게시판');
     expect(html).toContain('새 게시판 추가');
+    expect(html).toContain('하위 추가');
     expect(html).toContain('href="/admin/boards/new"');
-    expect(html).toContain('자유게시판');
+    expect(html).toContain('커뮤니티');
+    expect(html).toContain('취미');
+    expect(html).toContain('사진');
+    expect(html).toContain('1depth');
+    expect(html).toContain('2depth');
+    expect(html).toContain('3depth');
+    expect(html).toContain('community/hobby/photo');
     expect(html).toContain('수정');
-    expect(html).toContain('href="/admin/boards/free"');
+    expect(html).toContain('href="/admin/boards/community"');
     expect(html).toContain('숨김');
     expect(html).toContain('게시판 광고: 상단 노출 / 리스트 숨김');
     expect(html).toContain('본문 광고: 상단 숨김 / 하단 노출');
@@ -235,11 +282,15 @@ describe('admin SSR pages', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
-          id: 1,
-          slug: 'free',
-          name: '자유게시판',
+          id: 2,
+          slug: 'hobby',
+          name: '취미',
           isActive: true,
-          sortOrder: 1,
+          sortOrder: 2,
+          depth: 2,
+          parentId: 1,
+          pathSlug: 'community/hobby',
+          hasChildren: true,
           identityMode: 'NICKNAME',
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
@@ -254,17 +305,21 @@ describe('admin SSR pages', () => {
     const { default: AdminBoardDetailPage } = await import('../app/admin/boards/[slug]/page');
     const html = renderToStaticMarkup(
       await AdminBoardDetailPage({
-        params: Promise.resolve({ slug: 'free' }),
+        params: Promise.resolve({ slug: 'hobby' }),
       }),
     );
 
     expect(html).toContain('data-admin-page-header');
     expect(html).toContain('data-admin-section');
     expect(html).toContain('게시판 상세');
-    expect(html).toContain('자유게시판');
+    expect(html).toContain('취미');
+    expect(html).toContain('2depth');
+    expect(html).toContain('community/hobby');
+    expect(html).toContain('하위 추가');
     expect(html).toContain('data-board-editor-form="true"');
     expect(html).toContain('name="slug"');
-    expect(html).toContain('value="free"');
+    expect(html).toContain('value="hobby"');
+    expect(html).toContain('readonly=""');
     expect(html).toContain('<option value="PUBLIC" selected="">전체 공개</option>');
     expect(html).toContain('게시판 광고');
     expect(html).toContain('본문 광고');
@@ -277,7 +332,7 @@ describe('admin SSR pages', () => {
     expect(html).toContain('name="postTopAd"');
     expect(html).toContain('name="postBottomAd"');
     expect(html).toContain('게시판 저장');
-    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/free', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/hobby', {
       cache: 'no-store',
       headers: {
         cookie: 'ddudle_session=opaque-session',

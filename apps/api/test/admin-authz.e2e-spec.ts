@@ -116,6 +116,9 @@ describe('admin authorization', () => {
           id: expect.any(Number),
           slug: 'notices',
           name: 'Notices',
+          depth: 1,
+          parentId: null,
+          pathSlug: 'notices',
           isActive: true,
           sortOrder: 1,
           identityMode: 'REAL_NAME',
@@ -185,6 +188,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-detail',
         name: 'Board Detail',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-detail',
         isActive: true,
         sortOrder: 4,
         identityMode: 'NICKNAME',
@@ -210,6 +216,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'board-create',
         name: 'Board Create',
+        depth: 1,
+        parentId: null,
         isActive: true,
         sortOrder: 8,
         identityMode: IdentityMode.PUBLIC_ANONYMOUS,
@@ -226,6 +234,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-create',
         name: 'Board Create',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-create',
         isActive: true,
         sortOrder: 8,
         identityMode: 'PUBLIC_ANONYMOUS',
@@ -281,6 +292,8 @@ describe('admin authorization', () => {
       .send({
         slug: 'board-update-target',
         name: 'Board Update Target',
+        depth: 1,
+        parentId: null,
         sortOrder: 5,
         isActive: false,
         identityMode: IdentityMode.REAL_NAME,
@@ -297,6 +310,9 @@ describe('admin authorization', () => {
       expect.objectContaining({
         slug: 'board-update-target',
         name: 'Board Update Target',
+        depth: 1,
+        parentId: null,
+        pathSlug: 'board-update-target',
         isActive: false,
         sortOrder: 5,
         identityMode: 'REAL_NAME',

@@ -104,16 +104,24 @@ describe('boards', () => {
     expect(response.body).toEqual({
       items: [
         {
+          id: expect.any(Number),
           slug: 'notice',
           name: 'Notice Board',
+          depth: 1,
+          pathSlug: 'notice',
+          hasChildren: false,
           sortOrder: 1,
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
           identityMode: 'REAL_NAME',
         },
         {
+          id: expect.any(Number),
           slug: 'free',
           name: 'Free Board',
+          depth: 1,
+          pathSlug: 'free',
+          hasChildren: false,
           sortOrder: 2,
           readRule: 'PUBLIC',
           writeRule: 'VERIFIED_MEMBER',
@@ -178,11 +186,16 @@ describe('boards', () => {
     expect(response.status).toBe(200);
     expect(response.body).toEqual({
       board: {
+        id: board.id,
         slug: 'free-detail',
         name: 'Free Detail',
+        depth: 1,
+        pathSlug: 'free-detail',
         identityMode: 'NICKNAME',
         writeRule: 'VERIFIED_MEMBER',
+        hasChildren: false,
       },
+      children: [],
       posts: expect.any(Array),
       adPolicy: {
         boardSlug: 'free-detail',
