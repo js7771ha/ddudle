@@ -195,6 +195,7 @@ describe('boards', () => {
     expect(response.body.posts).toHaveLength(20);
     expect(response.body.posts[0]).toEqual(
       expect.objectContaining({
+        id: expect.any(Number),
         title: 'Post 24',
         authorName: 'board-detail-author',
         commentCount: 1,
@@ -202,6 +203,7 @@ describe('boards', () => {
     );
     expect(response.body.posts.at(-1)).toEqual(
       expect.objectContaining({
+        id: expect.any(Number),
         title: 'Post 5',
       }),
     );
@@ -246,6 +248,7 @@ describe('boards', () => {
     expect(response.status).toBe(200);
     expect(response.body.posts[0]).toEqual(
       expect.objectContaining({
+        id: expect.any(Number),
         title: 'Anonymous post',
         authorName: '익명',
       }),

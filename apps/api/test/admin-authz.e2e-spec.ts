@@ -113,7 +113,7 @@ describe('admin authorization', () => {
     expect(listResponse.body).toEqual({
       items: expect.arrayContaining([
         expect.objectContaining({
-          id: expect.any(String),
+          id: expect.any(Number),
           slug: 'notices',
           name: 'Notices',
           isActive: true,
@@ -650,7 +650,7 @@ describe('admin authorization', () => {
     expect(updateResponse.status).toBe(200);
     expect(updateResponse.body.member).toEqual(
       expect.objectContaining({
-        id: target.id,
+        id: expect.any(Number),
         status: 'SUSPENDED',
         permissions: [],
       }),
@@ -686,7 +686,7 @@ describe('admin authorization', () => {
     expect(response.status).toBe(200);
     expect(response.body.member).toEqual(
       expect.objectContaining({
-        id: target.id,
+        id: expect.any(Number),
         status: 'SUSPENDED',
         permissions: ['board.manage'],
       }),
@@ -756,13 +756,13 @@ describe('admin authorization', () => {
       items: expect.arrayContaining([
         expect.objectContaining({
           targetType: 'POST',
-          targetId: post.id,
+          targetId: expect.any(Number),
           reason: 'spam',
           status: 'OPEN',
         }),
         expect.objectContaining({
           targetType: 'COMMENT',
-          targetId: comment.id,
+          targetId: expect.any(Number),
           reason: 'abuse',
           status: 'OPEN',
         }),

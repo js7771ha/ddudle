@@ -47,7 +47,7 @@ describe('admin SSR pages', () => {
 
   it('renders the admin home dashboard with summary cards and quick entry links', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['board.manage', 'moderation.manage'],
@@ -65,7 +65,7 @@ describe('admin SSR pages', () => {
 
   it('renders the admin reports page from the live reports API response', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['moderation.manage'],
@@ -77,9 +77,9 @@ describe('admin SSR pages', () => {
       jsonResponse({
         items: [
           {
-            id: 'report-1',
+            id: 1,
             targetType: 'POST',
-            targetId: 'post-1',
+            targetId: 1,
             reason: 'spam',
             status: 'OPEN',
             createdAt: '2026-04-16T12:00:00.000Z',
@@ -98,7 +98,8 @@ describe('admin SSR pages', () => {
     expect(html).toContain('data-admin-badge');
     expect(html).toContain('신고 검토');
     expect(html).toContain('게시글');
-    expect(html).toContain('post-1');
+    expect(html).toContain('신고 ID 1');
+    expect(html).toContain('<code style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:10px;background:#f8fafc;color:#334155;font-size:12px;font-weight:700">1</code>');
     expect(html).toContain('spam');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/reports', {
       cache: 'no-store',
@@ -110,7 +111,7 @@ describe('admin SSR pages', () => {
 
   it('renders the members page with shared admin sections and status badges', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['member.manage'],
@@ -122,7 +123,7 @@ describe('admin SSR pages', () => {
       jsonResponse({
         items: [
           {
-            id: 'user-1',
+            id: 1,
             nickname: 'member',
             email: 'member@example.com',
             status: 'ACTIVE',
@@ -151,7 +152,7 @@ describe('admin SSR pages', () => {
 
   it('게시판 관리 페이지가 리스트 허브와 새 게시판 액션을 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['board.manage'],
@@ -163,7 +164,7 @@ describe('admin SSR pages', () => {
       jsonResponse({
         items: [
           {
-            id: 'board-1',
+            id: 1,
             slug: 'free',
             name: '자유게시판',
             isActive: true,
@@ -205,7 +206,7 @@ describe('admin SSR pages', () => {
 
   it('신규 게시판 페이지가 편집 폼과 저장 액션을 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['board.manage'],
@@ -223,7 +224,7 @@ describe('admin SSR pages', () => {
 
   it('상세 페이지가 게시판 초기값을 채운 편집 폼을 렌더링한다', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['board.manage'],
@@ -234,7 +235,7 @@ describe('admin SSR pages', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
-          id: 'board-1',
+          id: 1,
           slug: 'free',
           name: '자유게시판',
           isActive: true,
@@ -286,7 +287,7 @@ describe('admin SSR pages', () => {
 
   it('renders the ads page with shared admin page header and follow-up section', async () => {
     getSessionUserMock.mockResolvedValueOnce({
-      id: 'admin-1',
+      id: 1,
       nickname: 'operator',
       status: 'active',
       permissions: ['ads.manage'],
