@@ -76,7 +76,7 @@ export function AdminNav({ permissions, currentPath }: AdminNavProps) {
                   alignItems: 'center',
                   minHeight: '2.75rem',
                   padding: '0.875rem 1rem',
-                  borderRadius: '0.875rem',
+                  borderRadius: '4px',
                   border: isActive ? '1px solid rgba(79, 70, 229, 0.18)' : '1px solid transparent',
                   background: isActive ? 'var(--primary-bg)' : 'transparent',
                   color: isActive ? 'var(--primary)' : 'var(--text-primary)',

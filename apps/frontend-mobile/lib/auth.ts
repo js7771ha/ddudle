@@ -1,6 +1,6 @@
 import { getServerApiBaseUrl } from '@ddudle/shared-config/env';
 export type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
-import type { SessionUser } from '@ddudle/shared-types/auth';
+import type { SessionStatus, SessionUser } from '@ddudle/shared-types/auth';
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const baseUrl = getApiBaseUrl();
@@ -24,6 +24,17 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     return (await response.json()) as SessionUser;
   } catch {
     return null;
+  }
+}
+
+export function getSessionStatusLabel(status: SessionStatus) {
+  switch (status) {
+    case 'active':
+      return '활동 중';
+    case 'suspended':
+      return '정지됨';
+    default:
+      return '이메일 인증 대기';
   }
 }
 

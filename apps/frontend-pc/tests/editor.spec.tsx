@@ -23,6 +23,9 @@ describe('editor flows', () => {
 
     expect(html).toContain('제목');
     expect(html).toContain('미리보기');
+    expect(html).toContain('data-markdown-toolbar="true"');
+    expect(html).toContain('말머리');
+    expect(html).toContain('목록');
   });
 
   it('shows the auth gate when commenting is not allowed', () => {
@@ -36,7 +39,7 @@ describe('editor flows', () => {
     expect(html).toContain('로그인하고 이메일 인증을 완료해야 댓글을 작성할 수 있습니다.');
   });
 
-  it('renders attachment inputs for post and comment authoring', () => {
+  it('renders inline-image capable post editor and comment attachments', () => {
     const postHtml = renderToStaticMarkup(
       createElement(WritePostForm, {
         boardSlug: 'free',
@@ -50,7 +53,25 @@ describe('editor flows', () => {
     );
 
     expect(postHtml).toContain('type="file"');
-    expect(postHtml).toContain('이미지 첨부');
+    expect(postHtml).toContain('data-write-post-form="true"');
+    expect(postHtml).toContain('data-write-post-title-field="true"');
+    expect(postHtml).toContain('data-rich-text-shell="true"');
+    expect(postHtml).toContain('simple-editor-wrapper');
+    expect(postHtml).toContain('simple-editor-content');
+    expect(postHtml).toContain('data-rich-text-toolbar="true"');
+    expect(postHtml).toContain('data-rich-text-canvas="true"');
+    expect(postHtml).toContain('aria-label="굵게"');
+    expect(postHtml).toContain('aria-label="되돌리기"');
+    expect(postHtml).toContain('aria-label="링크"');
+    expect(postHtml).toContain('aria-label="이미지"');
+    expect(postHtml).toContain('제목 1');
+    expect(postHtml).toContain('정렬');
+    expect(postHtml).not.toContain('data-write-post-attachments="true"');
+    expect(postHtml).toContain('data-write-post-actions="true"');
+    expect(postHtml).toContain('data-write-post-guidance="true"');
+    expect(postHtml).toContain('저작권');
+    expect(postHtml).toContain('취소');
+    expect(postHtml).toContain('등록');
     expect(commentHtml).toContain('type="file"');
     expect(commentHtml).toContain('이미지 첨부');
   });

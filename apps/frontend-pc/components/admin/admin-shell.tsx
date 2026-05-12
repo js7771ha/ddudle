@@ -20,7 +20,7 @@ export function AdminShell({ permissions, children, currentPath }: AdminShellPro
     >
       <header
         style={{
-          maxWidth: '1200px',
+          maxWidth: '1360px',
           margin: '0 auto 1.5rem',
         }}
       >
@@ -55,10 +55,10 @@ export function AdminShell({ permissions, children, currentPath }: AdminShellPro
       </header>
       <div
         style={{
-          maxWidth: '1200px',
+          maxWidth: '1360px',
           margin: '0 auto',
           display: 'grid',
-          gridTemplateColumns: '280px minmax(0, 1fr)',
+          gridTemplateColumns: '240px minmax(0, 1fr)',
           gap: '1.5rem',
           alignItems: 'start',
         }}
@@ -69,7 +69,7 @@ export function AdminShell({ permissions, children, currentPath }: AdminShellPro
             position: 'sticky',
             top: '1.5rem',
             padding: '1.25rem',
-            borderRadius: '1.5rem',
+            borderRadius: '4px',
             border: '1px solid rgba(148, 163, 184, 0.22)',
             background: 'rgba(255, 255, 255, 0.88)',
             boxShadow: '0 18px 36px rgba(15, 23, 42, 0.08)',
@@ -95,7 +95,7 @@ export function AdminShell({ permissions, children, currentPath }: AdminShellPro
           style={{
             minHeight: '480px',
             padding: '1.75rem',
-            borderRadius: '1.75rem',
+            borderRadius: '4px',
             border: '1px solid rgba(148, 163, 184, 0.2)',
             background: 'rgba(255, 255, 255, 0.94)',
             boxShadow: '0 20px 40px rgba(15, 23, 42, 0.08)',

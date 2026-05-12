@@ -8,6 +8,7 @@ import {
 } from '@ddudle/shared-tracking/ga';
 import { MobileAdSlot } from '../components/ads/mobile-ad-slot';
 import { MobileShell } from '../components/layout/mobile-shell';
+import { getSessionUser } from '../lib/auth';
 
 export const metadata: Metadata = {
   title: '떠들 모바일',
@@ -23,6 +24,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
+  const user = await getSessionUser();
 
   return (
     <html lang="ko">
@@ -44,7 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         ) : null}
       </head>
       <body data-platform="mobile" style={{ margin: 0, background: '#f3f5f8', color: '#101828' }}>
-        <MobileShell>{children}</MobileShell>
+        <MobileShell user={user}>{children}</MobileShell>
         <div style={{ padding: '0 16px 24px' }}>
           <div style={{ maxWidth: '640px', margin: '0 auto' }}>
             <MobileAdSlot slot="listInline" />

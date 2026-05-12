@@ -1,19 +1,26 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { getClientApiBaseUrl } from '../../lib/runtime-config';
 import { uploadImageFile, type UploadedImage } from '../../lib/uploads';
-import { MarkdownEditor } from './markdown-editor';
+import { RichTextEditor } from './rich-text-editor';
 
 type WritePostFormProps = {
   boardSlug: string;
+  canSubmit?: boolean;
+  submitLockReason?: string | null;
 };
 
-export function WritePostForm({ boardSlug }: WritePostFormProps) {
+export function WritePostForm({
+  boardSlug,
+  canSubmit = true,
+  submitLockReason = null,
+}: WritePostFormProps) {
   const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState('');
-  const [contentMarkdown, setContentMarkdown] = useState('');
+  const [contentHtml, setContentHtml] = useState('<p></p>');
   const [images, setImages] = useState<UploadedImage[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -21,6 +28,12 @@ export function WritePostForm({ boardSlug }: WritePostFormProps) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (!canSubmit) {
+      setMessage(submitLockReason ?? '로그인 후 저장할 수 있습니다.');
+      return;
+    }
+
     setIsSubmitting(true);
     setMessage(null);
 
@@ -33,7 +46,7 @@ export function WritePostForm({ boardSlug }: WritePostFormProps) {
         },
         body: JSON.stringify({
           title,
-          contentMarkdown,
+          contentHtml,
           imageObjectKeys: images.map((image) => image.objectKey),
         }),
       });
@@ -67,7 +80,19 @@ export function WritePostForm({ boardSlug }: WritePostFormProps) {
         uploadedImages.push(await uploadImageFile(fetch, file));
       }
 
-      setImages((current) => [...current, ...uploadedImages]);
+      setImages((current) => {
+        const knownKeys = new Set(current.map((image) => image.objectKey));
+        return [...current, ...uploadedImages.filter((image) => !knownKeys.has(image.objectKey))];
+      });
+
+      setContentHtml((current) => {
+        const additions = uploadedImages
+          .filter((image) => !current.includes(`src="${image.url}"`))
+          .map((image) => `<p><img src="${image.url}" alt="${escapeHtmlAttribute(image.fileName)}" />&nbsp;</p>`)
+          .join('');
+
+        return additions ? `${current}${additions}` : current;
+      });
     } catch {
       setMessage('이미지 업로드에 실패했습니다. 파일 형식과 로그인 상태를 확인해 주세요.');
     } finally {
@@ -77,45 +102,125 @@ export function WritePostForm({ boardSlug }: WritePostFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label>
-        제목
+    <form data-write-post-form="true" onSubmit={handleSubmit} style={{ display: 'grid', gap: '14px' }}>
+      <label
+        data-write-post-title-field="true"
+        style={{
+          display: 'grid',
+          gap: '8px',
+          padding: '12px 14px',
+          borderTop: '2px solid var(--primary)',
+          borderLeft: '1px solid #d5d9e2',
+          borderRight: '1px solid #d5d9e2',
+          borderBottom: '1px solid #d5d9e2',
+          background: '#ffffff',
+        }}
+      >
+        <span style={{ fontSize: '12px', fontWeight: 800, color: '#475467' }}>제목</span>
         <input
           name="title"
           onChange={(event) => setTitle(event.target.value)}
           required
+          disabled={!canSubmit}
+          style={{
+            width: '100%',
+            height: '40px',
+            padding: '0 12px',
+            border: '1px solid #d5d9e2',
+            background: '#ffffff',
+            fontSize: '13px',
+            color: '#111827',
+            boxSizing: 'border-box',
+          }}
           value={title}
         />
       </label>
-      <MarkdownEditor onChange={setContentMarkdown} value={contentMarkdown} />
-      <label>
-        이미지 첨부
-        <input
-          accept="image/gif,image/jpeg,image/png,image/webp"
-          disabled={isSubmitting || isUploading}
-          multiple
-          onChange={handleImageSelection}
-          type="file"
-        />
-      </label>
-      {images.length > 0 ? (
-        <ul aria-label="업로드한 이미지">
-          {images.map((image) => (
-            <li key={image.objectKey}>
-              <img alt={image.fileName} src={image.url} />
-              <span>{image.fileName}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <button disabled={isSubmitting || isUploading} type="submit">
-        {isSubmitting ? '저장 중...' : '게시글 작성'}
-      </button>
-      {message ? <p aria-live="polite">{message}</p> : null}
+      <RichTextEditor
+        disabled={!canSubmit}
+        onChange={setContentHtml}
+        onImageRequest={() => fileInputRef.current?.click()}
+        value={contentHtml}
+      />
+      <input
+        accept="image/gif,image/jpeg,image/png,image/webp"
+        aria-hidden="true"
+        disabled={!canSubmit || isSubmitting || isUploading}
+        multiple
+        onChange={handleImageSelection}
+        ref={fileInputRef}
+        style={{ display: 'none' }}
+        tabIndex={-1}
+        type="file"
+      />
+      <section
+        data-write-post-guidance="true"
+        style={{
+          display: 'grid',
+          gap: '6px',
+          padding: '12px 14px',
+          border: '1px solid #d5d9e2',
+          background: '#f8fafc',
+        }}
+      >
+        <strong style={{ fontSize: '12px', fontWeight: 800, color: '#475467' }}>작성 안내</strong>
+        <p style={{ margin: 0, fontSize: '12px', lineHeight: 1.6, color: '#667085' }}>
+          음란물, 차별, 비하, 혐오 및 초상권, 저작권 침해 게시물은 민, 형사상의 책임을 질 수 있습니다.
+        </p>
+        <p style={{ margin: 0, fontSize: '11px', lineHeight: 1.6, color: '#667085' }}>
+          저작권 · 게시물 활용 안내를 확인한 뒤 작성해 주세요.
+        </p>
+      </section>
+      <div
+        data-write-post-actions="true"
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          borderTop: '1px solid #d5d9e2',
+          paddingTop: '14px',
+        }}
+      >
+        <p aria-live="polite" style={{ margin: 0, minHeight: '20px', fontSize: '12px', color: 'var(--danger)' }}>
+          {message ?? submitLockReason ?? ' '}
+        </p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            disabled={isSubmitting || isUploading}
+            onClick={() => {
+              router.back();
+            }}
+            style={{
+              height: '36px',
+              padding: '0 14px',
+              border: '1px solid #d0d5dd',
+              background: '#ffffff',
+              color: '#344054',
+              fontSize: '12px',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+            type="button"
+          >
+            취소
+          </button>
+          <button className="btn-primary" disabled={!canSubmit || isSubmitting || isUploading} type="submit">
+            {isSubmitting ? '저장 중...' : '등록'}
+          </button>
+        </div>
+      </div>
     </form>
   );
 }
 
 function getApiBaseUrl() {
   return getClientApiBaseUrl();
+}
+
+function escapeHtmlAttribute(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }

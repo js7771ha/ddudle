@@ -14,6 +14,18 @@ vi.mock('../lib/auth', async (importOriginal) => {
   };
 });
 
+vi.mock('next/navigation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/navigation')>();
+
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: vi.fn(),
+      refresh: vi.fn(),
+    }),
+  };
+});
+
 const fetchMock = vi.fn<typeof fetch>();
 
 describe('frontend-pc workspace', () => {

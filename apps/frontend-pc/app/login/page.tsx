@@ -1,6 +1,6 @@
 import Link from 'next/link';
+import { AuthPageShell } from '../../components/auth/auth-page-shell';
 import { LoginForm } from '../../components/forms/login-form';
-import { AdSlot } from '../../components/ad-slot';
 
 export default async function LoginPage({
   searchParams,
@@ -13,35 +13,27 @@ export default async function LoginPage({
 
   return (
     <main>
-      <header style={{ marginBottom: '24px', borderBottom: '2px solid var(--primary)', paddingBottom: '12px' }}>
-        <div style={{ fontSize: '12px', color: 'var(--primary)', fontWeight: 800, marginBottom: '8px' }}>계정</div>
-        <h1 style={{ fontSize: '26px', fontWeight: 900, margin: '0 0 8px 0', letterSpacing: '-1px' }}>로그인</h1>
-        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '14px' }}>
-          이메일 인증이 끝난 회원만 글과 댓글을 작성할 수 있습니다.
-        </p>
-      </header>
-
-      <AdSlot enabled={true} slotId="login-top" />
-
-      <section
-        style={{
-          maxWidth: '460px',
-          margin: '24px 0',
-          background: 'var(--bg-main)',
-          border: '1px solid var(--border)',
-          borderRadius: '10px',
-          padding: '24px',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.04)',
-        }}
+      <AuthPageShell
+        eyebrow="계정"
+        title="로그인"
+        description="가입한 이메일로 로그인하고 인증 상태를 이어서 확인하세요."
+        showBrandPanel={false}
+        sideEyebrow="WELCOME BACK"
+        sideTitle="검증 회원 커뮤니티에 다시 입장"
+        sideDescription="이메일 인증을 마친 회원만 글과 댓글을 작성할 수 있다는 규칙을 자연스럽게 안내합니다."
+        sideItems={[
+          '인증 회원만 적극 참여 가능',
+          '로그인 후 마이페이지 이동',
+          '이메일 인증 상태 재확인 가능',
+        ]}
+        footer={
+          <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '13px' }}>
+            계정이 없나요? <Link href="/register" style={{ color: 'var(--primary)', fontWeight: 700 }}>회원가입</Link>
+          </p>
+        }
       >
         <LoginForm verifyToken={verifyToken} />
-      </section>
-
-      <p style={{ marginTop: '14px', color: 'var(--text-secondary)', fontSize: '13px' }}>
-        계정이 없나요? <Link href="/register" style={{ color: 'var(--primary)', fontWeight: 700 }}>회원가입</Link>
-      </p>
-
-      <AdSlot enabled={true} slotId="login-bottom" />
+      </AuthPageShell>
     </main>
   );
 }

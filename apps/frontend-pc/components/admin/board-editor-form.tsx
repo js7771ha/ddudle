@@ -1,7 +1,8 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
-import { updateAdminBoard } from './admin-api';
+import { createAdminBoard, updateAdminBoard } from './admin-api';
 import type {
   AdminBoard,
   AdminBoardCreateRequest,
@@ -13,7 +14,6 @@ type BoardEditorFormProps = {
   mode: 'create' | 'edit';
   initialBoard?: AdminBoard;
   submitLabel: string;
-  onSubmit?: (payload: AdminBoardCreateRequest | AdminBoardUpdateRequest) => Promise<unknown>;
   editSlug?: string;
   availableParents?: AdminBoard[];
   selectedParentId?: number | null;
@@ -37,11 +37,11 @@ export function BoardEditorForm({
   mode,
   initialBoard,
   submitLabel,
-  onSubmit,
   editSlug,
   availableParents = [],
   selectedParentId,
 }: BoardEditorFormProps) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -52,7 +52,7 @@ export function BoardEditorForm({
   );
   const selectedParent = parentOptions.find((board) => String(board.id) === selectedParentIdValue) ?? null;
   const createDepth = selectedParent ? selectedParent.depth + 1 : 1;
-  const submitAction = resolveSubmitAction({ mode, onSubmit, initialBoard, editSlug });
+  const submitAction = resolveSubmitAction({ mode, initialBoard, editSlug });
 
   return (
     <form
@@ -81,12 +81,16 @@ export function BoardEditorForm({
         startTransition(() => {
           void submitAction(payload)
             .then((result) => {
-              if (mode === 'edit' && isAdminBoard(result) && typeof window !== 'undefined') {
-                window.location.assign(`/admin/boards/${encodeURIComponent(result.pathSlug)}`);
+              if (isAdminBoard(result)) {
+                const nextPath = mode === 'create'
+                  ? '/admin/boards'
+                  : `/admin/boards/${encodeURIComponent(result.pathSlug)}`;
+                router.push(nextPath);
+                router.refresh();
                 return;
               }
 
-              setNotice(mode === 'create' ? '게시판을 생성하는 중입니다.' : '게시판을 저장하는 중입니다.');
+              setNotice(mode === 'create' ? '게시판을 생성했습니다.' : '게시판을 저장했습니다.');
               setError(null);
             })
             .catch((caughtError: unknown) => {
@@ -324,16 +328,11 @@ export function BoardEditorForm({
   );
 }
 
-function resolveSubmitAction({
+export function resolveSubmitAction({
   mode,
-  onSubmit,
   initialBoard,
   editSlug,
-}: Pick<BoardEditorFormProps, 'mode' | 'onSubmit' | 'initialBoard' | 'editSlug'>) {
-  if (onSubmit) {
-    return onSubmit;
-  }
-
+}: Pick<BoardEditorFormProps, 'mode' | 'initialBoard' | 'editSlug'>) {
   if (mode === 'edit') {
     const boardSlug = editSlug ?? initialBoard?.pathSlug ?? initialBoard?.slug;
 
@@ -345,7 +344,8 @@ function resolveSubmitAction({
       updateAdminBoard(boardSlug, payload as AdminBoardUpdateRequest);
   }
 
-  throw new Error('게시판 저장 핸들러가 설정되지 않았습니다.');
+  return (payload: AdminBoardCreateRequest | AdminBoardUpdateRequest) =>
+    createAdminBoard(payload as AdminBoardCreateRequest);
 }
 
 function isAdminBoard(value: unknown): value is AdminBoard {
@@ -455,7 +455,7 @@ const introPanelStyle = {
   display: 'grid',
   gap: '10px',
   padding: '18px 20px',
-  borderRadius: '18px',
+  borderRadius: '4px',
   border: '1px solid rgba(15, 23, 42, 0.08)',
   background: '#f8fafc',
 };
@@ -477,7 +477,7 @@ const controlLabelStyle = {
 const inputStyle = {
   width: '100%',
   padding: '12px 14px',
-  borderRadius: '14px',
+  borderRadius: '2px',
   border: '1px solid rgba(15, 23, 42, 0.12)',
   background: '#ffffff',
   fontSize: '14px',
@@ -496,7 +496,7 @@ const helperPanelStyle = {
   display: 'grid',
   gap: '12px',
   padding: '18px 20px',
-  borderRadius: '18px',
+  borderRadius: '4px',
   border: '1px solid rgba(15, 23, 42, 0.08)',
   background: '#ffffff',
 };
@@ -512,7 +512,7 @@ const helperPillStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   padding: '4px 10px',
-  borderRadius: '999px',
+  borderRadius: '2px',
   background: '#e0f2fe',
   color: '#075985',
   fontSize: '12px',
@@ -541,7 +541,7 @@ const togglePanelStyle = {
   display: 'grid',
   gap: '12px',
   padding: '18px 20px',
-  borderRadius: '18px',
+  borderRadius: '4px',
   border: '1px solid rgba(15, 23, 42, 0.08)',
   background: '#ffffff',
 };
@@ -562,7 +562,7 @@ const adGroupStyle = {
   display: 'grid',
   gap: '10px',
   padding: '14px',
-  borderRadius: '16px',
+  borderRadius: '4px',
   border: '1px solid rgba(15, 23, 42, 0.08)',
   background: '#f8fafc',
 };
@@ -577,7 +577,7 @@ const checkboxLabelStyle = {
   alignItems: 'center',
   gap: '8px',
   padding: '10px 12px',
-  borderRadius: '12px',
+  borderRadius: '2px',
   background: '#f8fafc',
   color: '#0f172a',
   fontSize: '13px',
@@ -595,9 +595,9 @@ const submitButtonStyle = {
   justifyContent: 'center',
   minWidth: '160px',
   padding: '12px 16px',
-  borderRadius: '14px',
+  borderRadius: '2px',
   border: 0,
-  background: '#0f172a',
+  background: 'var(--primary)',
   color: '#ffffff',
   fontSize: '14px',
   fontWeight: 700,
@@ -606,7 +606,7 @@ const submitButtonStyle = {
 const noticeStyle = {
   margin: 0,
   padding: '12px 14px',
-  borderRadius: '14px',
+  borderRadius: '4px',
   background: '#ecfdf5',
   color: '#166534',
   fontWeight: 700,
@@ -616,7 +616,7 @@ const noticeStyle = {
 const errorStyle = {
   margin: 0,
   padding: '12px 14px',
-  borderRadius: '14px',
+  borderRadius: '4px',
   background: '#fef2f2',
   color: '#b91c1c',
   fontWeight: 700,

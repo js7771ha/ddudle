@@ -20,8 +20,8 @@ const ADSENSE_SLOT_BY_POLICY: Partial<Record<PcAdSlot, string>> = {
 
 export function AdBanner({ type, slot, className = '', scriptHtml }: AdBannerProps) {
   const typeStyles: Record<AdType, React.CSSProperties> = {
-    top: { width: '100%', height: '90px', marginBottom: '20px' },
-    sidebar: { width: '100%', minHeight: '250px' },
+    top: { width: '100%', height: '64px', marginBottom: '12px' },
+    sidebar: { width: '100%', minHeight: '180px' },
     inline: { width: '100%', height: '80px' },
     content: { width: '100%', minHeight: '150px', margin: '24px 0' },
   };
@@ -65,7 +65,7 @@ export function AdBanner({ type, slot, className = '', scriptHtml }: AdBannerPro
             style={{
               display: 'block',
               width: '100%',
-              minHeight: type === 'top' ? '90px' : '250px',
+              minHeight: type === 'top' ? '64px' : '180px',
             }}
             data-ad-client="ca-pub-3705823702826001"
             data-ad-slot={adsenseSlot}

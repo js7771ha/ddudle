@@ -15,7 +15,7 @@ export function PostList({ posts, buildPostHref = defaultPostHref, middleAdSlot 
 
   return (
     <div className="post-list-container">
-      <table className="post-table">
+      <table className="post-table" data-dc-post-table="true">
         <colgroup>
           <col width="50" />
           <col width="*" />
@@ -67,21 +67,18 @@ export function PostList({ posts, buildPostHref = defaultPostHref, middleAdSlot 
                     <Link href={buildPostHref(post)} style={{
                       color: 'var(--text-primary)', 
                       fontWeight: 600,
-                      fontSize: '13px'
+                      fontSize: '12.5px'
                     }}>
                       {post.title}
                     </Link>
                     {post.commentCount > 0 && (
                       <span style={{ 
-                        color: 'var(--activity)', 
-                        backgroundColor: 'var(--activity-bg)',
-                        fontSize: '11px', 
-                        padding: '1px 6px',
-                        borderRadius: '10px',
+                        color: '#d33',
+                        fontSize: '11px',
                         marginLeft: '8px', 
-                        fontWeight: 800 
+                        fontWeight: 700 
                       }}>
-                        {post.commentCount}
+                        ({post.commentCount})
                       </span>
                     )}
                   </div>

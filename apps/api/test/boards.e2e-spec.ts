@@ -132,6 +132,95 @@ describe('boards', () => {
     });
   });
 
+  it('returns the full public board tree for the all-boards page', async () => {
+    const root = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'community',
+        name: '커뮤니티',
+        sortOrder: 1,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      }),
+    });
+
+    const game = await prisma.board.create({
+      data: {
+        slug: 'game',
+        depth: 2,
+        parentId: root.id,
+        pathSlug: 'community/game',
+        name: '게임',
+        sortOrder: 1,
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    await prisma.board.create({
+      data: {
+        slug: 'league-of-legends',
+        depth: 3,
+        parentId: game.id,
+        pathSlug: 'community/game/league-of-legends',
+        name: '리그 오브 레전드',
+        sortOrder: 1,
+        isActive: true,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get('/boards/all');
+
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: expect.any(Number),
+          slug: 'community',
+          name: '커뮤니티',
+          depth: 1,
+          pathSlug: 'community',
+          children: [
+            expect.objectContaining({
+              id: expect.any(Number),
+              slug: 'game',
+              name: '게임',
+              depth: 2,
+              pathSlug: 'community/game',
+              children: [
+                expect.objectContaining({
+                  id: expect.any(Number),
+                  slug: 'league-of-legends',
+                  name: '리그 오브 레전드',
+                  depth: 3,
+                  pathSlug: 'community/game/league-of-legends',
+                  children: [],
+                }),
+              ],
+            }),
+          ],
+        }),
+      ]),
+    );
+  });
+
   it('returns capped public board page data with newest posts first and ad policy', async () => {
     const board = await prisma.board.create({
       data: rootBoardInput({
@@ -198,6 +287,12 @@ describe('boards', () => {
       },
       children: [],
       posts: expect.any(Array),
+      pagination: {
+        page: 1,
+        pageSize: 30,
+        totalCount: 25,
+        totalPages: 1,
+      },
       adPolicy: {
         boardSlug: 'free-detail',
         boardTopAd: true,
@@ -206,7 +301,7 @@ describe('boards', () => {
         postBottomAd: false,
       },
     });
-    expect(response.body.posts).toHaveLength(20);
+    expect(response.body.posts).toHaveLength(25);
     expect(response.body.posts[0]).toEqual(
       expect.objectContaining({
         id: expect.any(Number),
@@ -218,7 +313,66 @@ describe('boards', () => {
     expect(response.body.posts.at(-1)).toEqual(
       expect.objectContaining({
         id: expect.any(Number),
-        title: 'Post 5',
+        title: 'Post 0',
+      }),
+    );
+  });
+
+  it('returns paginated public board page data with 30 posts per page', async () => {
+    const board = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'paged-board',
+        name: 'Paged Board',
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      }),
+    });
+
+    const author = await prisma.user.create({
+      data: {
+        email: 'paged-board-author@example.com',
+        nickname: 'paged-board-author',
+        passwordHash: 'salt:hash',
+        status: 'ACTIVE',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    for (let index = 0; index < 35; index += 1) {
+      await prisma.post.create({
+        data: {
+          boardId: board.id,
+          authorId: author.id,
+          title: `Page Post ${index}`,
+          contentMarkdown: `Content ${index}`,
+          createdAt: new Date(Date.UTC(2026, 3, 16, 0, index, 0)),
+        },
+      });
+    }
+
+    const response = await request(app.getHttpServer()).get('/boards/paged-board?page=2');
+
+    expect(response.status).toBe(200);
+    expect(response.body.pagination).toEqual({
+      page: 2,
+      pageSize: 30,
+      totalCount: 35,
+      totalPages: 2,
+    });
+    expect(response.body.posts).toHaveLength(5);
+    expect(response.body.posts[0]).toEqual(
+      expect.objectContaining({
+        title: 'Page Post 4',
+      }),
+    );
+    expect(response.body.posts.at(-1)).toEqual(
+      expect.objectContaining({
+        title: 'Page Post 0',
       }),
     );
   });
@@ -272,7 +426,7 @@ describe('boards', () => {
   it('resolves nested public boards by encoded pathSlug and returns children instead of posts for branch nodes', async () => {
     const community = await prisma.board.create({
       data: rootBoardInput({
-        slug: 'community',
+        slug: 'community-branch',
         name: '커뮤니티',
         sortOrder: 1,
         policy: {
@@ -289,7 +443,7 @@ describe('boards', () => {
         slug: 'hobby',
         depth: 2,
         parentId: community.id,
-        pathSlug: 'community/hobby',
+        pathSlug: 'community-branch/hobby',
         name: '취미',
         sortOrder: 2,
         policy: {
@@ -310,7 +464,7 @@ describe('boards', () => {
         slug: 'photo',
         depth: 3,
         parentId: hobby.id,
-        pathSlug: 'community/hobby/photo',
+        pathSlug: 'community-branch/hobby/photo',
         name: '사진',
         sortOrder: 3,
         policy: {
@@ -342,7 +496,7 @@ describe('boards', () => {
     });
 
     const response = await request(app.getHttpServer()).get(
-      '/boards/community%2Fhobby',
+      '/boards/community-branch%2Fhobby',
     );
 
     expect(response.status).toBe(200);
@@ -352,7 +506,7 @@ describe('boards', () => {
         slug: 'hobby',
         name: '취미',
         depth: 2,
-        pathSlug: 'community/hobby',
+        pathSlug: 'community-branch/hobby',
         identityMode: 'REAL_NAME',
         writeRule: 'VERIFIED_MEMBER',
         hasChildren: true,
@@ -363,11 +517,17 @@ describe('boards', () => {
           slug: 'photo',
           name: '사진',
           depth: 3,
-          pathSlug: 'community/hobby/photo',
+          pathSlug: 'community-branch/hobby/photo',
           hasChildren: false,
         },
       ],
       posts: [],
+      pagination: {
+        page: 1,
+        pageSize: 30,
+        totalCount: 0,
+        totalPages: 0,
+      },
       adPolicy: {
         boardSlug: 'hobby',
         boardTopAd: false,
@@ -375,6 +535,73 @@ describe('boards', () => {
         postTopAd: false,
         postBottomAd: true,
       },
+    });
+  });
+
+  it('resolves encoded 3depth public board pathSlugs over HTTP', async () => {
+    const community = await prisma.board.create({
+      data: rootBoardInput({
+        slug: 'community-leaf',
+        name: '커뮤니티 리프',
+        sortOrder: 1,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      }),
+    });
+    const game = await prisma.board.create({
+      data: {
+        slug: 'game',
+        depth: 2,
+        parentId: community.id,
+        pathSlug: 'community-leaf/game',
+        name: '게임',
+        sortOrder: 1,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+    const leaf = await prisma.board.create({
+      data: {
+        slug: 'league-of-legends',
+        depth: 3,
+        parentId: game.id,
+        pathSlug: 'community-leaf/game/league-of-legends',
+        name: '리그 오브 레전드',
+        sortOrder: 1,
+        policy: {
+          create: {
+            identityMode: 'NICKNAME',
+            readRule: 'PUBLIC',
+            writeRule: 'VERIFIED_MEMBER',
+          },
+        },
+      },
+    });
+
+    const response = await request(app.getHttpServer()).get(
+      '/boards/community-leaf%2Fgame%2Fleague-of-legends',
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body.board).toEqual({
+      id: Number(leaf.id),
+      slug: 'league-of-legends',
+      name: '리그 오브 레전드',
+      depth: 3,
+      pathSlug: 'community-leaf/game/league-of-legends',
+      identityMode: 'NICKNAME',
+      writeRule: 'VERIFIED_MEMBER',
+      hasChildren: false,
     });
   });
 });

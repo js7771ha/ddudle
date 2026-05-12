@@ -19,7 +19,7 @@ export function SwitchToMobileButton() {
 
 const buttonStyle = {
   padding: '8px 12px',
-  borderRadius: '999px',
+  borderRadius: '2px',
   border: '1px solid rgba(255,255,255,0.35)',
   background: 'rgba(255,255,255,0.12)',
   color: '#ffffff',

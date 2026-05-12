@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { AttachmentGallery } from '../components/attachment-gallery';
 import { CommentForm } from '../components/comment/comment-form';
 import { CommentThread } from '../components/comment-thread';
 import { AuthGateMessage } from '../components/forms/auth-gate-message';
@@ -100,8 +99,11 @@ export async function renderPathPostPage({
           {data.adPolicy.postTopAd ? <AdBanner type="content" slot="postTop" /> : null}
 
           <div style={{ fontSize: '13px', lineHeight: 1.8, color: 'var(--text-primary)', minHeight: '400px', padding: '10px 0' }}>
-            <AttachmentGallery objectKeys={data.post.imageObjectKeys} />
-            <div style={{ whiteSpace: 'pre-wrap', marginBottom: '40px' }}>{data.post.contentMarkdown}</div>
+            <div
+              className="post-rich-content"
+              style={{ marginBottom: '40px' }}
+              dangerouslySetInnerHTML={{ __html: data.post.contentHtml }}
+            />
           </div>
 
           {data.adPolicy.postBottomAd ? <AdBanner type="content" slot="postBottom" /> : null}

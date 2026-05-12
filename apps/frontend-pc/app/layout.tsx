@@ -6,11 +6,12 @@ import {
   buildGaConfigScript,
   buildGaScriptUrl,
 } from '@ddudle/shared-tracking/ga';
+import type { HeaderBoardMenuItem } from '../components/board-nav-menu';
 import { SiteHeader } from '../components/site-header';
 import { AdBanner } from '../components/ad-banner';
 import { SidebarRight } from '../components/sidebar-right';
 import { getSessionUser } from '../lib/auth';
-import { getPublicBoards } from '../lib/api';
+import { getPublicBoards, getPublicBoardTree } from '../lib/api';
 import { hasAdminConsoleAccess } from '../components/admin/admin-nav';
 import './globals.css';
 
@@ -22,14 +23,17 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
-  const [userResult, boardsResult] = await Promise.allSettled([
+  const [userResult, boardsResult, boardTreeResult] = await Promise.allSettled([
     getSessionUser(),
     getPublicBoards(),
+    getPublicBoardTree(),
   ]);
 
   const user = userResult.status === 'fulfilled' ? userResult.value : null;
   const boards = boardsResult.status === 'fulfilled' ? boardsResult.value : { items: [] };
+  const boardTree = boardTreeResult.status === 'fulfilled' ? boardTreeResult.value : { items: [] };
   const canAccessAdmin = user ? hasAdminConsoleAccess(user.permissions) : false;
+  const navigationBoards = resolveNavigationBoards(boards.items, boardTree.items);
 
   return (
     <html lang="ko">
@@ -57,10 +61,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
       </head>
       <body data-platform="pc">
-        <SiteHeader boards={boards.items} canAccessAdmin={canAccessAdmin} />
+        <SiteHeader boards={navigationBoards} canAccessAdmin={canAccessAdmin} user={user} />
         
         {/* 글로벌 상단 광고 */}
-        <div id="global-top-leaderboard-shell" style={{ maxWidth: '1600px', margin: '0 auto', padding: '12px 16px 0 16px' }}>
+        <div id="global-top-leaderboard-shell" style={{ maxWidth: '1204px', margin: '0 auto', padding: '8px 12px 0 12px' }}>
           <AdBanner type="top" slot="homeTop" />
         </div>
 
@@ -71,7 +75,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           </main>
 
           {/* 2. 우측 사이드바 */}
-          <SidebarRight />
+          <SidebarRight user={user} />
         </div>
 
         <footer style={{ 
@@ -80,7 +84,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           padding: '60px 0', 
           marginTop: '60px' 
         }}>
-          <div style={{ maxWidth: '1600px', margin: '0 auto', padding: '0 24px', color: 'var(--text-sub)', fontSize: '13px' }}>
+          <div style={{ maxWidth: '1180px', margin: '0 auto', padding: '0 24px', color: 'var(--text-sub)', fontSize: '13px' }}>
             <div style={{ fontWeight: 900, color: 'var(--dc-blue)', marginBottom: '12px', fontSize: '20px', letterSpacing: '-1px' }}>
               떠들 (ddudle)
             </div>
@@ -91,4 +95,46 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       </body>
     </html>
   );
+}
+
+function resolveNavigationBoards(
+  boards: Array<{ slug: string; name: string; pathSlug: string }>,
+  tree: Array<{ slug: string; name: string; pathSlug: string; children?: unknown[] }>,
+): HeaderBoardMenuItem[] {
+  const normalizeNode = (node: {
+    slug: string;
+    name: string;
+    pathSlug: string;
+    children?: unknown[];
+  }): HeaderBoardMenuItem => ({
+    slug: node.slug,
+    name: node.name,
+    pathSlug: node.pathSlug,
+    children: Array.isArray(node.children)
+      ? node.children
+          .filter((child): child is {
+            slug: string;
+            name: string;
+            pathSlug: string;
+            children?: unknown[];
+          } => typeof child === 'object' && child !== null && 'slug' in child && 'name' in child && 'pathSlug' in child)
+          .map((child) => normalizeNode(child))
+      : [],
+  });
+
+  if (tree.length > 0) {
+    return tree
+      .filter((node): node is {
+        slug: string;
+        name: string;
+        pathSlug: string;
+        children?: unknown[];
+      } => typeof node === 'object' && node !== null && 'slug' in node && 'name' in node && 'pathSlug' in node)
+      .map((node) => normalizeNode(node));
+  }
+
+  return boards.map((board) => ({
+    ...board,
+    children: [],
+  }));
 }

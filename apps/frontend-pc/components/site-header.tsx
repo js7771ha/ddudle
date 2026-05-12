@@ -1,8 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { SwitchToMobileButton } from './layout/switch-to-mobile-button';
+import type { SessionUser } from '../lib/auth';
+import { BoardNavMenu, type HeaderBoardMenuItem } from './board-nav-menu';
+import { HeaderUserMenu } from './header-user-menu';
 
-const pageFrameMaxWidth = '1648px';
+const pageFrameMaxWidth = '1204px';
 const pageHorizontalPadding = '24px';
 const navFrameStyle = {
   width: '100%',
@@ -13,40 +15,47 @@ const navFrameStyle = {
 } satisfies React.CSSProperties;
 
 type SiteHeaderProps = {
-  boards: { slug: string; name: string }[];
+  boards: HeaderBoardMenuItem[];
   canAccessAdmin: boolean;
+  user: SessionUser | null;
 };
 
-export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
+export function SiteHeader({ boards, canAccessAdmin, user }: SiteHeaderProps) {
   return (
-    <header className="site-header" style={{ 
-      backgroundColor: 'var(--bg-main)', 
-      borderBottom: '1px solid var(--border)',
+    <header className="site-header" style={{
+      backgroundColor: 'var(--bg-main)',
+      borderBottom: '1px solid #c7cfdd',
       position: 'sticky',
       top: 0,
       zIndex: 100,
-      boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
+      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)'
     }}>
-      <div className="header-inner" style={{ 
-        width: '100%',
-        maxWidth: pageFrameMaxWidth, 
-        margin: '0 auto', 
-        padding: `0 ${pageHorizontalPadding}`,
-        boxSizing: 'border-box',
-        height: '72px', 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'space-between' 
-      }}>
+      <div
+        className="header-inner"
+        data-header-primary="true"
+        style={{
+          width: '100%',
+          maxWidth: pageFrameMaxWidth,
+          margin: '0 auto',
+          padding: `0 ${pageHorizontalPadding}`,
+          boxSizing: 'border-box',
+          height: '74px',
+          display: 'grid',
+          gridTemplateColumns: '170px minmax(0, 1fr) 220px',
+          alignItems: 'center',
+          gap: '16px',
+          background: '#ffffff',
+        }}
+      >
         <div className="logo" style={{ flexShrink: 0 }}>
-          <Link href="/" aria-label="떠들 beta 홈" style={{ display: 'flex', alignItems: 'center' }}>
+          <Link href="/" aria-label="떠들 beta 홈" style={{ display: 'flex', alignItems: 'center', minWidth: 0 }}>
             <Image
               src="/logo.png"
               alt="떠들 beta"
               width={1102}
               height={226}
               priority
-              style={{ width: '150px', height: 'auto', display: 'block' }}
+              style={{ width: '140px', height: 'auto', display: 'block' }}
             />
             <span
               style={{
@@ -65,65 +74,63 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
             </span>
           </Link>
         </div>
-        
-        <div className="header-center" style={{ flex: 1, maxWidth: '600px', margin: '0 40px' }}>
-          <form action="/search" style={{ position: 'relative', display: 'flex' }}>
-            <input 
-              name="q" 
-              placeholder="관심 있는 주제를 검색해보세요" 
-              style={{ 
-                width: '100%', 
-                padding: '12px 48px 12px 16px', 
-                border: '2px solid var(--primary)', 
-                borderRadius: '8px', 
+
+        <div className="header-center" style={{ minWidth: 0 }}>
+          <form action="/search" style={{ display: 'flex', alignItems: 'stretch', height: '42px' }}>
+            <input
+              name="q"
+              placeholder="갤러리 검색"
+              style={{
+                flex: 1,
+                minWidth: 0,
+                padding: '0 12px',
+                border: '2px solid var(--primary)',
+                borderRight: 'none',
+                borderRadius: 0,
                 outline: 'none',
-                fontSize: '15px',
-                fontWeight: 500,
-                backgroundColor: 'var(--bg-sub)'
-              }} 
+                fontSize: '13px',
+                backgroundColor: '#ffffff',
+              }}
             />
-            <button type="submit" style={{ 
-              position: 'absolute', 
-              right: '4px', 
-              top: '4px', 
-              bottom: '4px', 
-              width: '40px', 
-              border: 'none', 
-              background: 'var(--primary)', 
+            <button type="submit" style={{
+              width: '44px',
+              border: '2px solid var(--primary)',
+              background: 'var(--primary)',
               color: 'white',
-              borderRadius: '6px',
+              borderRadius: 0,
               cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
+              fontSize: '14px',
+              fontWeight: 700,
             }}>
               🔍
             </button>
           </form>
         </div>
 
-        <nav className="header-right" style={{ display: 'flex', gap: '24px', fontWeight: 700, fontSize: '15px' }}>
-          <Link href="/" className="hover:text-primary">홈</Link>
-          <Link href="#" className="hover:text-primary" style={{ color: 'var(--popular)' }}>🔥 인기게시판</Link>
-          {canAccessAdmin && <Link href="/admin" style={{ color: 'var(--danger)' }}>Admin</Link>}
-        </nav>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', fontSize: '11px', color: '#5b6576', whiteSpace: 'nowrap' }}>
+          {user ? (
+            <HeaderUserMenu canAccessAdmin={canAccessAdmin} nickname={user.nickname} />
+          ) : (
+            <>
+              <Link href="/login" style={utilityTextLinkStyle}>로그인</Link>
+              <span>/</span>
+              <Link href="/register" style={utilityTextLinkStyle}>회원가입</Link>
+            </>
+          )}
+        </div>
       </div>
 
       <div
+        data-header-nav="true"
         style={{
-          position: 'relative',
-          left: '50%',
-          width: '100vw',
-          minWidth: '320px',
-          marginLeft: '-50vw',
-          borderTop: '1px solid rgba(255,255,255,0.18)',
+          width: '100%',
+          borderTop: '1px solid var(--primary-hover)',
           background: 'var(--primary)',
         }}
       >
         <div
           style={{
             width: '100%',
-            minWidth: '320px',
           }}
         >
           <div style={navFrameStyle}>
@@ -133,55 +140,13 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
                 width: '100%',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '10px',
-                overflowX: 'auto',
+                gap: '14px',
+                overflow: 'visible',
                 whiteSpace: 'nowrap',
-                minHeight: '52px',
+                minHeight: '46px',
               }}
             >
-              <SwitchToMobileButton />
-              <Link
-                href="/"
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 800,
-                  color: 'var(--primary)',
-                  padding: '8px 12px',
-                  borderRadius: '999px',
-                  backgroundColor: 'rgba(255,255,255,0.95)',
-                }}
-              >
-                전체 게시판
-              </Link>
-              {boards.map((board) => (
-                <Link
-                  key={board.slug}
-                  href={`/boards/${board.slug}`}
-                  style={{
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    color: '#ffffff',
-                    padding: '8px 10px',
-                    borderRadius: '999px',
-                  }}
-                >
-                  {board.name}
-                </Link>
-              ))}
-              <span
-                style={{
-                  width: '1px',
-                  alignSelf: 'stretch',
-                  background: 'rgba(255,255,255,0.28)',
-                  margin: '8px 4px',
-                }}
-              />
-              <Link href="/search" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-                통합 검색
-              </Link>
-              <Link href="/mypage" style={{ fontSize: '13px', fontWeight: 700, color: '#ffffff', padding: '8px 10px' }}>
-                마이페이지
-              </Link>
+              <BoardNavMenu boards={boards} />
             </nav>
           </div>
         </div>
@@ -189,3 +154,11 @@ export function SiteHeader({ boards, canAccessAdmin }: SiteHeaderProps) {
     </header>
   );
 }
+
+const utilityTextLinkStyle = {
+  color: '#5b6576',
+  fontSize: '11px',
+  fontWeight: 700,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+} satisfies React.CSSProperties;

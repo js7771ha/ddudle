@@ -44,6 +44,19 @@ export type PublicBoardsResponse = {
   items: PublicBoardSummary[];
 };
 
+export type PublicBoardTreeNode = {
+  id: number;
+  slug: string;
+  name: string;
+  depth: PublicBoardDepth;
+  pathSlug: string;
+  children: PublicBoardTreeNode[];
+};
+
+export type PublicBoardTreeResponse = {
+  items: PublicBoardTreeNode[];
+};
+
 export type PublicBoardPageResponse = {
   board: {
     id: number;
@@ -57,6 +70,12 @@ export type PublicBoardPageResponse = {
   };
   children: PublicBoardNodeSummary[];
   posts: PublicBoardPostSummary[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  };
   adPolicy: BoardAdPolicy;
 };
 
@@ -72,7 +91,7 @@ export type PublicPostPageResponse = {
   post: {
     id: number;
     title: string;
-    contentMarkdown: string;
+    contentHtml: string;
     createdAt: string;
     authorName: string;
     imageObjectKeys: string[];

@@ -15,7 +15,7 @@ export function AdminBadge({ label, tone = 'default' }: { label: string; tone?: 
         display: 'inline-flex',
         alignItems: 'center',
         padding: '4px 10px',
-        borderRadius: '999px',
+        borderRadius: '2px',
         fontSize: '12px',
         fontWeight: 800,
         ...badgeToneStyle[tone],

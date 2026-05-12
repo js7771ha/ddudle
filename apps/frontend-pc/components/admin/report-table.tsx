@@ -16,7 +16,7 @@ export function ReportTable({ rows, emptyMessage }: ReportTableProps) {
           gap: '8px',
           placeItems: 'start',
           padding: '20px',
-          borderRadius: '18px',
+          borderRadius: '4px',
           border: '1px dashed rgba(15, 23, 42, 0.18)',
           background: '#f8fafc',
         }}
@@ -37,7 +37,7 @@ export function ReportTable({ rows, emptyMessage }: ReportTableProps) {
       data-report-table="true"
       style={{
         overflowX: 'auto',
-        borderRadius: '18px',
+        borderRadius: '4px',
         border: '1px solid rgba(15, 23, 42, 0.08)',
         background: '#ffffff',
       }}
@@ -131,7 +131,7 @@ const targetCodeStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   padding: '4px 8px',
-  borderRadius: '10px',
+  borderRadius: '2px',
   background: '#f8fafc',
   color: '#334155',
   fontSize: '12px',

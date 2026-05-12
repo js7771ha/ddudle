@@ -51,7 +51,7 @@ describe('posts and comments', () => {
       .post('/boards/free-anon/posts')
       .send({
         title: 'hello',
-        contentMarkdown: '# hello',
+        contentHtml: '<p>hello</p>',
       });
 
     expect(response.status).toBe(401);
@@ -66,7 +66,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'hello',
-        contentMarkdown: '# hello',
+        contentHtml: '<p>hello</p>',
       });
 
     expect(response.status).toBe(401);
@@ -82,7 +82,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'hello',
-        contentMarkdown: '# hello',
+        contentHtml: '<p>hello</p>',
       });
 
     expect(response.status).toBe(403);
@@ -99,7 +99,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: '   ',
-        contentMarkdown: '   ',
+        contentHtml: '   ',
       });
 
     expect(response.status).toBe(400);
@@ -107,9 +107,26 @@ describe('posts and comments', () => {
       expect.arrayContaining([
         expect.stringContaining('title'),
         expect.stringContaining('should not be empty'),
-        expect.stringContaining('contentMarkdown'),
+        expect.stringContaining('contentHtml'),
       ]),
     );
+  });
+
+  it('rejects empty rich text shells for posts', async () => {
+    await createBoard(prisma, 'validated-rich-text-post');
+    const user = await createUser(prisma, UserStatus.ACTIVE, 'validated-rich-text-post');
+    process.env[interimActorHeaderEnv] = 'true';
+
+    const response = await request(app.getHttpServer())
+      .post('/boards/validated-rich-text-post/posts')
+      .set('x-user-id', asHeaderId(user.id))
+      .send({
+        title: 'shell only',
+        contentHtml: '<p></p>',
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toContain('contentHtml must not be empty');
   });
 
   it('allows verified members to create posts and comments when board policy permits writing', async () => {
@@ -122,14 +139,14 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
-        contentMarkdown: '# hello',
+        contentHtml: '<h1>hello</h1>',
       });
 
     expect(postResponse.status).toBe(201);
     expect(postResponse.body).toEqual(
       expect.objectContaining({
         title: 'First post',
-        contentMarkdown: '# hello',
+        contentHtml: '<h1>hello</h1>',
         authorId: asExternalId(user.id),
       }),
     );
@@ -182,14 +199,14 @@ describe('posts and comments', () => {
       .set('Cookie', verifyResponse.headers['set-cookie'] ?? loginResponse.headers['set-cookie'])
       .send({
         title: 'Cookie session post',
-        contentMarkdown: '# signed session',
+        contentHtml: '<h1>signed session</h1>',
       });
 
     expect(postResponse.status).toBe(201);
     expect(postResponse.body).toEqual(
       expect.objectContaining({
         title: 'Cookie session post',
-        contentMarkdown: '# signed session',
+        contentHtml: '<h1>signed session</h1>',
       }),
     );
 
@@ -243,7 +260,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'Image post',
-        contentMarkdown: '# images',
+        contentHtml: `<p>images</p><p><img src="/uploads/${postImageObjectKey}" alt="post image" /></p>`,
         imageObjectKeys: [postImageObjectKey],
       });
 
@@ -269,6 +286,7 @@ describe('posts and comments', () => {
         imageObjectKeys: [postImageObjectKey],
       }),
     );
+    expect(publicResponse.body.post.contentHtml).toContain(`/uploads/${postImageObjectKey}`);
     expect(publicResponse.body.comments[0]).toEqual(
       expect.objectContaining({
         authorName: '익명',
@@ -301,7 +319,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(writer.id))
       .send({
         title: 'Blocked post',
-        contentMarkdown: '# blocked',
+        contentHtml: '<p>blocked</p>',
         imageObjectKeys: [ownedKey, foreignKey],
       });
 
@@ -320,7 +338,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(commenter.id))
       .send({
         title: 'Comment target',
-        contentMarkdown: '# target',
+        contentHtml: '<p>target</p>',
       })
       .expect(201);
 
@@ -389,7 +407,7 @@ describe('posts and comments', () => {
       post: {
         id: asExternalId(post.id),
         title: 'Public post',
-        contentMarkdown: '# hello world',
+        contentHtml: '# hello world',
         createdAt: '2026-04-16T09:00:00.000Z',
         authorName: author.nickname,
         imageObjectKeys: [],
@@ -426,7 +444,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
-        contentMarkdown: '# hello',
+        contentHtml: '<p>hello</p>',
       });
 
     expect(postResponse.status).toBe(201);
@@ -457,7 +475,7 @@ describe('posts and comments', () => {
       .set('x-user-id', asHeaderId(user.id))
       .send({
         title: 'First post',
-        contentMarkdown: '# hello',
+        contentHtml: '<p>hello</p>',
       });
 
     expect(postResponse.status).toBe(201);

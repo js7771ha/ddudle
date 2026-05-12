@@ -13,7 +13,16 @@ const publicBoardWithPolicy = {
   },
 } satisfies Prisma.BoardInclude;
 
-const PUBLIC_BOARD_PAGE_POST_LIMIT = 20;
+const PUBLIC_BOARD_PAGE_POST_LIMIT = 30;
+
+type PublicBoardTreeNode = {
+  id: number;
+  slug: string;
+  name: string;
+  depth: 1 | 2 | 3;
+  pathSlug: string;
+  children: PublicBoardTreeNode[];
+};
 
 @Injectable()
 export class BoardsService {
@@ -45,6 +54,68 @@ export class BoardsService {
     });
   }
 
+  async findPublicBoardTree() {
+    const boards = await this.prisma.board.findMany({
+      where: publicBoardWhereInput(),
+      orderBy: [{ depth: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        depth: true,
+        pathSlug: true,
+        parentId: true,
+      },
+    });
+
+    const treeNodes = boards.map((board) => ({
+      id: Number(board.id),
+      slug: board.slug,
+      name: board.name,
+      depth: board.depth as 1 | 2 | 3,
+      pathSlug: board.pathSlug,
+      parentId: board.parentId === null ? null : Number(board.parentId),
+      children: [] as Array<{
+        id: number;
+        slug: string;
+        name: string;
+        depth: 1 | 2 | 3;
+        pathSlug: string;
+        parentId: number | null;
+        children: unknown[];
+      }>,
+    }));
+
+    const nodeById = new Map(treeNodes.map((node) => [node.id, node]));
+    const roots: typeof treeNodes = [];
+
+    for (const node of treeNodes) {
+      if (node.parentId === null) {
+        roots.push(node);
+        continue;
+      }
+
+      const parent = nodeById.get(node.parentId);
+
+      if (parent) {
+        parent.children.push(node);
+      }
+    }
+
+    const serializeNode = (node: (typeof treeNodes)[number]): PublicBoardTreeNode => ({
+      id: node.id,
+      slug: node.slug,
+      name: node.name,
+      depth: node.depth,
+      pathSlug: node.pathSlug,
+      children: node.children.map((child) => serializeNode(child as (typeof treeNodes)[number])),
+    });
+
+    return {
+      items: roots.map((root) => serializeNode(root)),
+    };
+  }
+
   async findPublicBoardBySlug(slug: string) {
     const board = await this.prisma.board.findFirst({
       where: {
@@ -61,7 +132,7 @@ export class BoardsService {
     return board;
   }
 
-  async findPublicBoardPage(slug: string) {
+  async findPublicBoardPage(slug: string, page = 1) {
     const board = await this.prisma.board.findFirst({
       where: {
         ...publicBoardWhereInput(),
@@ -72,6 +143,7 @@ export class BoardsService {
         _count: {
           select: {
             children: true,
+            posts: true,
           },
         },
         children: {
@@ -91,6 +163,7 @@ export class BoardsService {
           },
         },
         posts: {
+          skip: Math.max(page - 1, 0) * PUBLIC_BOARD_PAGE_POST_LIMIT,
           take: PUBLIC_BOARD_PAGE_POST_LIMIT,
           orderBy: {
             createdAt: 'desc',
@@ -148,6 +221,12 @@ export class BoardsService {
             createdAt: post.createdAt.toISOString(),
             commentCount: post._count.comments,
           })),
+      pagination: {
+        page,
+        pageSize: PUBLIC_BOARD_PAGE_POST_LIMIT,
+        totalCount: hasChildren ? 0 : board._count.posts,
+        totalPages: hasChildren ? 0 : Math.max(1, Math.ceil(board._count.posts / PUBLIC_BOARD_PAGE_POST_LIMIT)),
+      },
       adPolicy: {
         boardSlug: board.slug,
         boardTopAd: board.policy?.boardTopAd ?? false,

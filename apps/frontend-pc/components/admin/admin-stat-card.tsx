@@ -15,7 +15,7 @@ export function AdminStatCard({ label, value, tone = 'default' }: AdminStatCardP
     <div
       style={{
         padding: '20px',
-        borderRadius: '18px',
+        borderRadius: '4px',
         border: `1px solid ${toneStyles[tone].borderColor}`,
         background: toneStyles[tone].background,
       }}

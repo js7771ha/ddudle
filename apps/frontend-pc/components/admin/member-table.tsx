@@ -23,7 +23,7 @@ export function MemberTable({ members: initialMembers }: MemberTableProps) {
       <div
         style={{
           overflowX: 'auto',
-          borderRadius: '18px',
+          borderRadius: '4px',
           border: '1px solid rgba(15, 23, 42, 0.08)',
           background: '#ffffff',
         }}
@@ -139,7 +139,7 @@ function getMemberStatusBadge(status: MemberStatus) {
 const noticeStyle = {
   margin: 0,
   padding: '12px 14px',
-  borderRadius: '14px',
+  borderRadius: '4px',
   background: '#ecfdf5',
   color: '#166534',
   fontWeight: 700,
@@ -149,7 +149,7 @@ const noticeStyle = {
 const errorStyle = {
   margin: 0,
   padding: '12px 14px',
-  borderRadius: '14px',
+  borderRadius: '4px',
   background: '#fef2f2',
   color: '#b91c1c',
   fontWeight: 700,
@@ -178,7 +178,7 @@ const permissionPillStyle = {
   display: 'inline-flex',
   alignItems: 'center',
   padding: '4px 8px',
-  borderRadius: '999px',
+  borderRadius: '2px',
   background: '#f8fafc',
   border: '1px solid rgba(15, 23, 42, 0.08)',
   fontSize: '12px',
@@ -189,7 +189,7 @@ const permissionPillStyle = {
 const selectStyle = {
   width: '100%',
   padding: '10px 12px',
-  borderRadius: '12px',
+  borderRadius: '2px',
   border: '1px solid rgba(15, 23, 42, 0.12)',
   background: '#ffffff',
 };

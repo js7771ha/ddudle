@@ -64,10 +64,14 @@ describe('frontend-pc route aliases', () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         board: {
+          id: 1,
           slug: 'free',
           name: '자유 게시판',
+          depth: 1,
+          pathSlug: 'free',
           identityMode: 'NICKNAME',
           writeRule: 'VERIFIED_MEMBER',
+          hasChildren: false,
         },
         posts: [
           {
@@ -78,6 +82,12 @@ describe('frontend-pc route aliases', () => {
             commentCount: 2,
           },
         ],
+        pagination: {
+          page: 1,
+          pageSize: 30,
+          totalCount: 1,
+          totalPages: 1,
+        },
         adPolicy: {
           boardSlug: 'free',
           showTopAd: true,
@@ -95,7 +105,7 @@ describe('frontend-pc route aliases', () => {
 
     expect(html).toContain('자유 게시판');
     expect(html).toContain('첫 글');
-    expect(html).toContain('/home');
+    expect(html).toContain('/write/free');
     expect(html).toContain('/post/1');
     expect(html).not.toContain('/posts/1');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/free', {
@@ -109,13 +119,14 @@ describe('frontend-pc route aliases', () => {
         post: {
           id: 1,
           title: '첫 글',
-          contentMarkdown: '# 안녕하세요',
+          contentHtml: '<h1>안녕하세요</h1>',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '익명',
           imageObjectKeys: ['posts/1/cover.png'],
           board: {
             slug: 'free',
             name: '자유 게시판',
+            pathSlug: 'free',
           },
         },
         comments: [

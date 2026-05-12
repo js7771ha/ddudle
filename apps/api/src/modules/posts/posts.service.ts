@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { AccessRule, Prisma, WriteAccessRule } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -10,6 +10,7 @@ import { AccessPolicyService } from '../boards/access-policy.service';
 import { readImageObjectKeys, serializePublicAuthorName } from '../boards/public-serialization';
 import { CreatePostDto } from './dto/create-post.dto';
 import { UploadsService } from '../uploads/uploads.service';
+import { hasMeaningfulRichText, sanitizeRichTextHtml } from './rich-text';
 
 const PUBLIC_POST_COMMENT_LIMIT = 50;
 
@@ -39,17 +40,26 @@ export class PostsService {
     );
     await this.uploadsService.assertOwnedAttachments(userId, dto.imageObjectKeys);
 
+    const contentHtml = sanitizeRichTextHtml(dto.contentHtml);
+
+    if (!hasMeaningfulRichText(contentHtml)) {
+      throw new BadRequestException('contentHtml must not be empty');
+    }
+
     const post = await this.prisma.post.create({
       data: {
         boardId: board.id,
         authorId: userId,
         title: dto.title,
-        contentMarkdown: dto.contentMarkdown,
+        contentMarkdown: contentHtml,
         imageObjectKeys: toJsonArray(dto.imageObjectKeys),
       },
     });
 
-    return serializeBigIntIds(post);
+    return serializeBigIntIds({
+      ...post,
+      contentHtml: post.contentMarkdown,
+    });
   }
 
   async findPublicPost(postIdInput: string) {
@@ -112,7 +122,7 @@ export class PostsService {
       post: {
         id: post.id,
         title: post.title,
-        contentMarkdown: post.contentMarkdown,
+        contentHtml: post.contentMarkdown,
         createdAt: post.createdAt.toISOString(),
         authorName: serializePublicAuthorName(
           post.board.policy?.identityMode,

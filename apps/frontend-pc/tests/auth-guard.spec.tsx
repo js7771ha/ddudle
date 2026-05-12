@@ -6,16 +6,32 @@ import { AuthGateMessage } from '../components/forms/auth-gate-message';
 import MyPage from '../app/mypage/page';
 import PostPage from '../app/[boardSlug]/posts/[postId]/page';
 import WritePage from '../app/write/[boardSlug]/page';
+import { getPublicBoardTree } from '../lib/api';
 import { getSessionUser } from '../lib/auth';
 import {
+  LoginForm,
   getLoginSuccessRedirectPath,
   submitLoginRequest,
 } from '../components/forms/login-form';
+import { executeLogoutAction, submitLogoutRequest } from '../components/header-user-menu';
 import {
+  RegisterForm,
   getRegisterSuccessRedirectPath,
   submitRegisterRequest,
 } from '../components/forms/register-form';
 import { submitVerifyEmailRequest } from '../components/forms/verify-email-form';
+
+vi.mock('next/navigation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/navigation')>();
+
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: vi.fn(),
+      refresh: vi.fn(),
+    }),
+  };
+});
 
 vi.mock('../lib/auth', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/auth')>();
@@ -23,6 +39,15 @@ vi.mock('../lib/auth', async (importOriginal) => {
   return {
     ...actual,
     getSessionUser: vi.fn(),
+  };
+});
+
+vi.mock('../lib/api', async (importOriginal) => {
+  const actual = await vi.importActual<typeof import('../lib/api')>('../lib/api');
+
+  return {
+    ...actual,
+    getPublicBoardTree: vi.fn(),
   };
 });
 
@@ -35,9 +60,12 @@ vi.mock('next/headers', () => ({
 
 describe('auth guards', () => {
   const getSessionUserMock = vi.mocked(getSessionUser);
+  const getPublicBoardTreeMock = vi.mocked(getPublicBoardTree);
 
   beforeEach(() => {
     getSessionUserMock.mockReset();
+    getPublicBoardTreeMock.mockReset();
+    getPublicBoardTreeMock.mockResolvedValue(createBoardTree());
     fetchMock.mockReset();
     cookiesMock.mockReset();
   });
@@ -67,6 +95,10 @@ describe('auth guards', () => {
 
     expect(html).toContain('로그인 후 글을 작성할 수 있습니다.');
     expect(html).toContain('/login');
+    expect(html).toContain('data-write-post-form="true"');
+    expect(html).toContain('data-rich-text-shell="true"');
+    expect(html).toContain('simple-editor-wrapper');
+    expect(html).toContain('disabled=""');
   });
 
   it('blocks pending members from the write page until verification completes', async () => {
@@ -79,7 +111,34 @@ describe('auth guards', () => {
     );
 
     expect(html).toContain('이메일 인증 후 작성 가능');
-    expect(html).not.toContain('게시글 작성');
+    expect(html).toContain('data-write-post-form="true"');
+    expect(html).toContain('data-rich-text-shell="true"');
+    expect(html).toContain('simple-editor-wrapper');
+    expect(html).toContain('disabled=""');
+  });
+
+  it('renders the dense write-page chrome for active members', async () => {
+    getSessionUserMock.mockResolvedValueOnce(createSessionUser({ status: 'active' }));
+
+    const html = renderToStaticMarkup(
+      await WritePage({
+        params: Promise.resolve({ boardSlug: 'main-board%2Fgame%2Fleague-of-legends' }),
+      }),
+    );
+
+    expect(html).toContain('data-write-page-header="true"');
+    expect(html).toContain('리그 오브 레전드');
+    expect(html).toContain('/main-board/game/league-of-legends');
+    expect(html).toContain('data-write-post-form="true"');
+    expect(html).toContain('data-write-post-actions="true"');
+    expect(html).toContain('data-write-post-guidance="true"');
+    expect(html).toContain('data-rich-text-shell="true"');
+    expect(html).toContain('simple-editor-wrapper');
+    expect(html).not.toContain('검증 회원 작성');
+    expect(html).not.toContain('닉네임 공개');
+    expect(html).not.toContain('전체 게시판');
+    expect(html).not.toContain('메인 게시판');
+    expect(html).not.toContain('게임');
   });
 
   it('renders the mypage summary for an authenticated member', async () => {
@@ -106,7 +165,7 @@ describe('auth guards', () => {
         post: {
           id: 1,
           title: '첫 글',
-          contentMarkdown: '# 안녕하세요',
+          contentHtml: '<h1>안녕하세요</h1>',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '작성자',
           imageObjectKeys: [],
@@ -139,7 +198,7 @@ describe('auth guards', () => {
         post: {
           id: 1,
           title: '첫 글',
-          contentMarkdown: '# 안녕하세요',
+          contentHtml: '<h1>안녕하세요</h1>',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '작성자',
           imageObjectKeys: [],
@@ -243,6 +302,44 @@ describe('auth guards', () => {
     });
   });
 
+  it('renders the login form with card-style fields, full-width submit, and a stable message slot', () => {
+    const html = renderToStaticMarkup(createElement(LoginForm));
+
+    expect(html).toMatch(/<label[^>]*data-auth-field="email"[^>]*data-auth-label-layout="stacked"[^>]*>이메일<input[^>]*name="email"/);
+    expect(html).toMatch(/<label[^>]*data-auth-field="password"[^>]*data-auth-label-layout="stacked"[^>]*>비밀번호<input[^>]*name="password"/);
+    expect(html).toContain('<button class="btn-primary"');
+    expect(html).toContain('data-auth-submit="true"');
+    expect(html).toContain('data-auth-submit-width="full"');
+    expect(html).toContain('style="width:100%');
+    expect(html).toContain('<p aria-live="polite" data-auth-message-slot="true"');
+    expect(html).toContain('min-height:24px');
+    expect(html).toContain('visibility:hidden');
+  });
+
+  it('sends the logout request with credentials included', async () => {
+    process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await submitLogoutRequest(fetchMock);
+
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/auth/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
+  });
+
+  it('redirects signed-in members to home after a successful logout', async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const push = vi.fn();
+    const refresh = vi.fn();
+
+    const result = await executeLogoutAction(fetchMock, { push, refresh });
+
+    expect(result).toBe(true);
+    expect(push).toHaveBeenCalledWith('/');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('sends the registration request and redirects into the verification-aware login flow', async () => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
     fetchMock.mockResolvedValueOnce(jsonResponse({ verificationToken: 'artifact-token' }));
@@ -265,6 +362,21 @@ describe('auth guards', () => {
       }),
     });
     expect(getRegisterSuccessRedirectPath('artifact-token')).toBe('/login?verifyToken=artifact-token');
+  });
+
+  it('renders the register form with card-style fields, full-width submit, and a stable message slot', () => {
+    const html = renderToStaticMarkup(createElement(RegisterForm));
+
+    expect(html).toMatch(/<label[^>]*data-auth-field="email"[^>]*data-auth-label-layout="stacked"[^>]*>이메일<input[^>]*name="email"/);
+    expect(html).toMatch(/<label[^>]*data-auth-field="nickname"[^>]*data-auth-label-layout="stacked"[^>]*>닉네임<input[^>]*name="nickname"/);
+    expect(html).toMatch(/<label[^>]*data-auth-field="password"[^>]*data-auth-label-layout="stacked"[^>]*>비밀번호<input[^>]*name="password"/);
+    expect(html).toContain('<button class="btn-primary"');
+    expect(html).toContain('data-auth-submit="true"');
+    expect(html).toContain('data-auth-submit-width="full"');
+    expect(html).toContain('style="width:100%');
+    expect(html).toContain('<p aria-live="polite" data-auth-message-slot="true"');
+    expect(html).toContain('min-height:24px');
+    expect(html).toContain('visibility:hidden');
   });
 
   it('routes successful login into email verification when a carried token exists', () => {
@@ -308,4 +420,45 @@ function jsonResponse(data: unknown): Response {
     ok: true,
     json: async () => data,
   } as Response;
+}
+
+function createBoardTree() {
+  return {
+    items: [
+      {
+        id: 1,
+        slug: 'main-board',
+        name: '메인 게시판',
+        depth: 1 as const,
+        pathSlug: 'main-board',
+        children: [
+          {
+            id: 2,
+            slug: 'game',
+            name: '게임',
+            depth: 2 as const,
+            pathSlug: 'main-board/game',
+            children: [
+              {
+                id: 3,
+                slug: 'league-of-legends',
+                name: '리그 오브 레전드',
+                depth: 3 as const,
+                pathSlug: 'main-board/game/league-of-legends',
+                children: [],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: 4,
+        slug: 'free',
+        name: '자유게시판',
+        depth: 1 as const,
+        pathSlug: 'free',
+        children: [],
+      },
+    ],
+  };
 }

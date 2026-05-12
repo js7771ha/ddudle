@@ -4,6 +4,47 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { getClientApiBaseUrl } from '../../lib/runtime-config';
 
+const formStyle = {
+  display: 'grid',
+  gap: '16px',
+} as const;
+
+const fieldStyle = {
+  display: 'grid',
+  gap: '8px',
+  fontSize: '13px',
+  fontWeight: 700,
+  color: 'var(--text-secondary)',
+} as const;
+
+const inputStyle = {
+  boxSizing: 'border-box',
+  width: '100%',
+  minHeight: '48px',
+  padding: '12px 14px',
+  border: '1px solid rgba(148, 163, 184, 0.24)',
+  borderRadius: '14px',
+  background: '#f8fafc',
+  fontSize: '14px',
+  color: 'var(--text-primary)',
+} as const;
+
+const submitStyle = {
+  width: '100%',
+  minHeight: '48px',
+  boxSizing: 'border-box',
+  padding: '12px 16px',
+  borderRadius: '14px',
+} as const;
+
+const messageStyle = {
+  margin: 0,
+  minHeight: '24px',
+  fontSize: '13px',
+  color: 'var(--danger)',
+  visibility: 'hidden',
+} as const;
+
 export function LoginForm({ verifyToken }: { verifyToken?: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -32,35 +73,51 @@ export function LoginForm({ verifyToken }: { verifyToken?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '16px' }}>
-      <label style={{ display: 'grid', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+    <form onSubmit={handleSubmit} style={formStyle}>
+      <label data-auth-field="email" data-auth-label-layout="stacked" style={fieldStyle}>
         이메일
         <input
           autoComplete="email"
           name="email"
           onChange={(event) => setEmail(event.target.value)}
-          style={{ boxSizing: 'border-box', width: '100%', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px' }}
+          style={inputStyle}
           required
           type="email"
           value={email}
         />
       </label>
-      <label style={{ display: 'grid', gap: '8px', fontSize: '13px', fontWeight: 700, color: 'var(--text-secondary)' }}>
+      <label data-auth-field="password" data-auth-label-layout="stacked" style={fieldStyle}>
         비밀번호
         <input
           autoComplete="current-password"
           name="password"
           onChange={(event) => setPassword(event.target.value)}
-          style={{ boxSizing: 'border-box', width: '100%', padding: '12px 14px', border: '1px solid var(--border)', borderRadius: '8px', fontSize: '14px' }}
+          style={inputStyle}
           required
           type="password"
           value={password}
         />
       </label>
-      <button className="btn-primary" disabled={isSubmitting} type="submit" style={{ width: '100%', boxSizing: 'border-box', padding: '12px 16px' }}>
+      <button
+        className="btn-primary"
+        data-auth-submit="true"
+        data-auth-submit-width="full"
+        disabled={isSubmitting}
+        type="submit"
+        style={submitStyle}
+      >
         {isSubmitting ? '로그인 중...' : '로그인'}
       </button>
-      {message ? <p aria-live="polite" style={{ margin: 0, color: 'var(--danger)', fontSize: '13px' }}>{message}</p> : null}
+      <p
+        aria-live="polite"
+        data-auth-message-slot="true"
+        style={{
+          ...messageStyle,
+          visibility: message ? 'visible' : 'hidden',
+        }}
+      >
+        {message ?? ' '}
+      </p>
     </form>
   );
 }

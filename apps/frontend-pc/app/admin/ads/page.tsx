@@ -37,7 +37,7 @@ export default async function AdminAdsPage() {
                 alignItems: 'center',
                 gap: '8px',
                 padding: '12px 16px',
-                borderRadius: '12px',
+                borderRadius: '2px',
                 background: '#f8fafc',
                 color: '#0f172a',
                 textDecoration: 'none',

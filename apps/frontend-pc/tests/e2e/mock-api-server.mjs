@@ -232,7 +232,7 @@ async function routeRequest(request, response) {
       id: getNextNumericId(state.posts),
       boardSlug: board.slug,
       title: payload.title,
-      contentMarkdown: payload.contentMarkdown,
+      contentHtml: payload.contentHtml,
       authorName: user.nickname,
       createdAt: new Date().toISOString(),
       commentIds: [],
@@ -309,7 +309,7 @@ function createInitialState() {
       id: 1,
       boardSlug: 'free',
       title: 'hello title match',
-      contentMarkdown: '# hello markdown body',
+      contentHtml: '<p>hello markdown body</p>',
       authorName: 'hello-admin',
       createdAt: '2026-04-16T09:00:00.000Z',
       commentIds: [1],
@@ -318,7 +318,7 @@ function createInitialState() {
       id: 2,
       boardSlug: 'staff',
       title: 'hello private board match',
-      contentMarkdown: '# should stay hidden from search',
+      contentHtml: '<p>should stay hidden from search</p>',
       authorName: 'hello-private',
       createdAt: '2026-04-16T09:10:00.000Z',
       commentIds: [],
@@ -327,7 +327,7 @@ function createInitialState() {
       id: 3,
       boardSlug: 'archive',
       title: 'hello inactive board match',
-      contentMarkdown: '# should also stay hidden from search',
+      contentHtml: '<p>should also stay hidden from search</p>',
       authorName: 'hello-archive',
       createdAt: '2026-04-16T09:20:00.000Z',
       commentIds: [],
@@ -373,7 +373,7 @@ function isPublicBoard(board) {
 function matchesSearch(post, query) {
   return (
     post.title.toLowerCase().includes(query) ||
-    post.contentMarkdown.toLowerCase().includes(query) ||
+    post.contentHtml.toLowerCase().includes(query) ||
     post.authorName.toLowerCase().includes(query)
   );
 }
@@ -393,12 +393,13 @@ function toPublicPost(post) {
   return {
     id: post.id,
     title: post.title,
-    contentMarkdown: post.contentMarkdown,
+    contentHtml: post.contentHtml,
     createdAt: post.createdAt,
     authorName: post.authorName,
     board: {
       slug: board.slug,
       name: board.name,
+      pathSlug: board.slug,
     },
   };
 }
@@ -417,7 +418,7 @@ function toSearchResult(post) {
   return {
     id: post.id,
     title: post.title,
-    contentMarkdown: post.contentMarkdown,
+    contentMarkdown: post.contentHtml,
     authorName: post.authorName,
     createdAt: post.createdAt,
     board: {

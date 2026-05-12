@@ -5,12 +5,16 @@ import AdminAdsPage from '../app/admin/ads/page';
 import AdminBoardsPage from '../app/admin/boards/page';
 import AdminMembersPage from '../app/admin/members/page';
 import AdminReportsPage from '../app/admin/reports/page';
+import { resolveSubmitAction } from '../components/admin/board-editor-form';
 import { ReportTable } from '../components/admin/report-table';
+import { createAdminBoard, updateAdminBoard } from '../components/admin/admin-api';
 import { getSessionUser } from '../lib/auth';
 
-const { cookiesMock, fetchMock } = vi.hoisted(() => ({
+const { cookiesMock, fetchMock, createAdminBoardMock, updateAdminBoardMock } = vi.hoisted(() => ({
   cookiesMock: vi.fn(),
   fetchMock: vi.fn<typeof fetch>(),
+  createAdminBoardMock: vi.fn(),
+  updateAdminBoardMock: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -28,14 +32,40 @@ vi.mock('next/headers', () => ({
   cookies: cookiesMock,
 }));
 
+vi.mock('next/navigation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/navigation')>();
+
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: vi.fn(),
+      refresh: vi.fn(),
+    }),
+  };
+});
+
+vi.mock('../components/admin/admin-api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../components/admin/admin-api')>();
+
+  return {
+    ...actual,
+    createAdminBoard: createAdminBoardMock,
+    updateAdminBoard: updateAdminBoardMock,
+  };
+});
+
 describe('admin SSR pages', () => {
   const getSessionUserMock = vi.mocked(getSessionUser);
+  const createAdminBoardActionMock = vi.mocked(createAdminBoard);
+  const updateAdminBoardActionMock = vi.mocked(updateAdminBoard);
 
   beforeEach(() => {
     process.env.NEXT_PUBLIC_API_BASE_URL = 'https://api.example.test';
     getSessionUserMock.mockReset();
     cookiesMock.mockReset();
     fetchMock.mockReset();
+    createAdminBoardActionMock.mockReset();
+    updateAdminBoardActionMock.mockReset();
     vi.stubGlobal('fetch', fetchMock);
   });
 
@@ -61,6 +91,7 @@ describe('admin SSR pages', () => {
     expect(html).toContain('대기 중인 신고');
     expect(html).toContain('게시판 관리');
     expect(html).toContain('신고 검토');
+    expect(html).toContain('border-radius:2px');
   });
 
   it('renders the admin reports page from the live reports API response', async () => {
@@ -99,7 +130,7 @@ describe('admin SSR pages', () => {
     expect(html).toContain('신고 검토');
     expect(html).toContain('게시글');
     expect(html).toContain('신고 ID 1');
-    expect(html).toContain('<code style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:10px;background:#f8fafc;color:#334155;font-size:12px;font-weight:700">1</code>');
+    expect(html).toContain('<code style="display:inline-flex;align-items:center;padding:4px 8px;border-radius:2px;background:#f8fafc;color:#334155;font-size:12px;font-weight:700">1</code>');
     expect(html).toContain('spam');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/reports', {
       cache: 'no-store',
@@ -392,6 +423,7 @@ describe('admin SSR pages', () => {
 
     expect(html).toContain('선택한 부모 아래에 3depth 게시판이 생성됩니다.');
     expect(html).toContain('<option value="2" selected="">취미 · community/hobby</option>');
+    expect(html).toContain('border-radius:2px');
   });
 
   it('상세 페이지가 게시판 초기값을 채운 편집 폼을 렌더링한다', async () => {
@@ -458,6 +490,8 @@ describe('admin SSR pages', () => {
     expect(html).toContain('name="postTopAd"');
     expect(html).toContain('name="postBottomAd"');
     expect(html).toContain('게시판 저장');
+    expect(html).toContain('data-admin-badge');
+    expect(html).toContain('border-radius:2px');
     expect(html).not.toContain('name="parentId"');
     expect(html).not.toContain('name="depth"');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/admin/boards/hobby', {
@@ -493,6 +527,117 @@ describe('admin SSR pages', () => {
     expect(html).toContain('data-report-empty-state');
     expect(html).toContain('data-report-empty-caption');
     expect(html).toContain('열린 신고가 없습니다.');
+    expect(html).toContain('border-radius:4px');
+  });
+
+  it('uses the client-side create action by default in create mode', async () => {
+    createAdminBoardActionMock.mockResolvedValueOnce({
+      id: 11,
+      depth: 1,
+      parentId: null,
+      pathSlug: 'new-board',
+      slug: 'new-board',
+      name: '새 게시판',
+      isActive: true,
+      sortOrder: 1,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: false,
+      boardListMiddleAd: false,
+      postTopAd: false,
+      postBottomAd: false,
+    });
+
+    const submitAction = resolveSubmitAction({
+      mode: 'create',
+      initialBoard: undefined,
+      editSlug: undefined,
+    });
+
+    await submitAction({
+      name: '새 게시판',
+      slug: 'new-board',
+      depth: 1,
+      parentId: null,
+      isActive: true,
+      sortOrder: 1,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: false,
+      boardListMiddleAd: false,
+      postTopAd: false,
+      postBottomAd: false,
+    });
+
+    expect(createAdminBoardActionMock).toHaveBeenCalledWith({
+      name: '새 게시판',
+      slug: 'new-board',
+      depth: 1,
+      parentId: null,
+      isActive: true,
+      sortOrder: 1,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: false,
+      boardListMiddleAd: false,
+      postTopAd: false,
+      postBottomAd: false,
+    });
+  });
+
+  it('uses the client-side update action by default in edit mode', async () => {
+    updateAdminBoardActionMock.mockResolvedValueOnce({
+      id: 2,
+      depth: 2,
+      parentId: 1,
+      pathSlug: 'community/hobby',
+      slug: 'hobby',
+      name: '취미',
+      isActive: true,
+      sortOrder: 2,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: true,
+      boardListMiddleAd: false,
+      postTopAd: true,
+      postBottomAd: false,
+    });
+
+    const submitAction = resolveSubmitAction({
+      mode: 'edit',
+      initialBoard: undefined,
+      editSlug: 'community/hobby',
+    });
+
+    await submitAction({
+      name: '취미',
+      sortOrder: 2,
+      isActive: true,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: true,
+      boardListMiddleAd: false,
+      postTopAd: true,
+      postBottomAd: false,
+    });
+
+    expect(updateAdminBoardActionMock).toHaveBeenCalledWith('community/hobby', {
+      name: '취미',
+      sortOrder: 2,
+      isActive: true,
+      identityMode: 'NICKNAME',
+      readRule: 'PUBLIC',
+      writeRule: 'VERIFIED_MEMBER',
+      boardTopAd: true,
+      boardListMiddleAd: false,
+      postTopAd: true,
+      postBottomAd: false,
+    });
   });
 });
 

@@ -12,14 +12,14 @@ export function BoardList({ boards, buildBoardHref = defaultBoardHref }: BoardLi
   }
 
   return (
-    <div className="sidebar-widget">
-      <ul className="post-list">
+    <div className="sidebar-widget dc-list-shell" data-dc-list="boards">
+      <ul className="post-list dc-list-rows">
         {boards.map((board) => (
-          <li key={board.slug} className="post-item">
-            <Link href={buildBoardHref(board)} style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>
+          <li key={board.slug} className="post-item dc-list-row">
+            <Link href={buildBoardHref(board)} className="dc-list-link" style={{ fontSize: '16px', fontWeight: 700 }}>
               {board.name}
             </Link>
-            <div style={{ color: 'var(--muted-foreground)', fontSize: '0.875rem' }}>
+            <div className="dc-list-meta" style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
               표시: {identityModeLabel[board.identityMode]} | 권한: {writeRuleLabel[board.writeRule]}
             </div>
           </li>

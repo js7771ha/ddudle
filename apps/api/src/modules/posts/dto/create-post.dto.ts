@@ -20,7 +20,7 @@ export class CreatePostDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(20_000)
-  contentMarkdown!: string;
+  contentHtml!: string;
 
   @IsOptional()
   @IsArray()

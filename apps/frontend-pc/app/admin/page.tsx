@@ -42,7 +42,7 @@ export default async function AdminHomePage() {
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 padding: '16px 18px',
-                borderRadius: '16px',
+                borderRadius: '2px',
                 background: '#f8fafc',
                 color: '#0f172a',
                 textDecoration: 'none',

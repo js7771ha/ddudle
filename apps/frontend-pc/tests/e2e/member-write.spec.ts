@@ -32,7 +32,7 @@ test('verified member can create a post and comment', async ({ page }) => {
 
   await page.goto('/write/free');
   await page.getByLabel('제목').fill('테스트 글');
-  await page.getByRole('textbox', { name: 'Markdown' }).fill('# 테스트 본문');
+  await page.getByLabel('본문 에디터').fill('테스트 본문');
   await page.getByRole('button', { name: '게시글 작성' }).click();
 
   await expect(page.getByRole('heading', { name: '테스트 글' })).toBeVisible();

@@ -1,11 +1,16 @@
 import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RootLayout from '../app/layout';
 import HomePage, { HomePageContent } from '../app/page';
+import AllBoardsPage from '../app/boards/page';
 import BoardPage from '../app/[...boardPath]/page';
 import PostPage from '../app/[boardSlug]/[childSlug]/[leafSlug]/posts/[postId]/page';
+import { MemberMenuDialog } from '../components/header-user-menu';
+import { AdBanner } from '../components/ad-banner';
 import { SiteHeader } from '../components/site-header';
+import { SidebarRight } from '../components/sidebar-right';
 import { getSessionUser } from '../lib/auth';
 
 vi.mock('../lib/auth', async (importOriginal) => {
@@ -14,6 +19,18 @@ vi.mock('../lib/auth', async (importOriginal) => {
   return {
     ...actual,
     getSessionUser: vi.fn(),
+  };
+});
+
+vi.mock('next/navigation', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('next/navigation')>();
+
+  return {
+    ...actual,
+    useRouter: () => ({
+      push: vi.fn(),
+      refresh: vi.fn(),
+    }),
   };
 });
 
@@ -66,9 +83,240 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).toContain('/community');
     expect(html).toContain('커뮤니티');
     expect(html).toContain('검증 회원 작성');
+    expect(html).toContain('data-dc-list="boards"');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards', {
       next: { revalidate: 30 },
     });
+  });
+
+  it('renders the all-boards page with dense root/category/gallery sections', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          {
+            id: 1,
+            slug: 'main-board',
+            name: '메인 게시판',
+            depth: 1,
+            pathSlug: 'main-board',
+            children: [
+              {
+                id: 2,
+                slug: 'game',
+                name: '게임',
+                depth: 2,
+                pathSlug: 'main-board/game',
+                children: [
+                  {
+                    id: 3,
+                    slug: 'league-of-legends',
+                    name: '리그 오브 레전드',
+                    depth: 3,
+                    pathSlug: 'main-board/game/league-of-legends',
+                    children: [],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      }),
+    );
+
+    const html = renderToStaticMarkup(await AllBoardsPage());
+
+    expect(html).toContain('전체 게시판');
+    expect(html).toContain('메인 게시판');
+    expect(html).toContain('게임');
+    expect(html).toContain('리그 오브 레전드');
+    expect(html).toContain('data-all-boards-page="true"');
+    expect(html).toContain('data-all-board-root="main-board"');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/all', {
+      next: { revalidate: 30 },
+    });
+  });
+
+  it('shows a member summary instead of guest auth links when the viewer is signed in', async () => {
+    getSessionUserMock.mockResolvedValueOnce({
+      id: 7,
+      nickname: '돌아온고양이',
+      status: 'active',
+      permissions: ['member.manage'],
+    });
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        items: [],
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await RootLayout({ children: await HomePageContent() }),
+    );
+
+    expect(html).toContain('돌아온고양이');
+    expect(html).not.toContain('로그인');
+    expect(html).not.toContain('회원가입');
+    expect(html).not.toContain('ID/PW 찾기');
+  });
+
+  it('renders compact authenticated actions in the top-right header area', () => {
+    const html = renderToStaticMarkup(
+      createElement(SiteHeader, {
+        boards: [],
+        canAccessAdmin: true,
+        user: {
+          id: 7,
+          nickname: '돌아온고양이',
+          status: 'active',
+          permissions: ['member.manage'],
+        },
+      }),
+    );
+
+    expect(html).toContain('돌아온고양이');
+    expect(html).toContain('aria-haspopup="menu"');
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('▾');
+    expect(html).toContain('font-size:12px');
+    expect(html).not.toContain('🔥 인기게시판');
+    expect(html).not.toMatch(/>홈</);
+  });
+
+  it('renders the dc-style two-tier header chrome with member info beside recent visits', () => {
+    const html = renderToStaticMarkup(
+      createElement(SiteHeader, {
+        boards: [{
+          slug: 'main-board',
+          name: '메인 게시판',
+          pathSlug: 'main-board',
+          children: [
+            {
+              slug: 'game',
+              name: '게임',
+              pathSlug: 'main-board/game',
+              children: [
+                {
+                  slug: 'league-of-legends',
+                  name: '리그 오브 레전드',
+                  pathSlug: 'main-board/game/league-of-legends',
+                  children: [],
+                },
+              ],
+            },
+          ],
+        }],
+        canAccessAdmin: false,
+        user: null,
+      }),
+    );
+
+    expect(html).toContain('data-header-primary="true"');
+    expect(html).toContain('data-header-nav="true"');
+    expect(html).toContain('data-board-nav-menu="true"');
+    expect(html).toContain('data-board-nav-trigger="true"');
+    expect(html).toContain('메인 게시판');
+    expect(html).toContain('background:var(--primary)');
+    expect(html).not.toContain('data-header-utility="true"');
+    expect(html).not.toContain('최근 방문');
+  });
+
+  it('does not expose guest auth links in the header for signed-in members', () => {
+    const html = renderToStaticMarkup(
+      createElement(SiteHeader, {
+        boards: [],
+        canAccessAdmin: false,
+        user: {
+          id: 8,
+          nickname: '일반회원',
+          status: 'active',
+          permissions: [],
+        },
+      }),
+    );
+
+    expect(html).toContain('일반회원');
+    expect(html).not.toContain('/login');
+    expect(html).not.toContain('/register');
+  });
+
+  it('renders mypage, logout, and admin actions inside the member dropdown for admins', () => {
+    const html = renderToStaticMarkup(
+      createElement(MemberMenuDialog, {
+        canAccessAdmin: true,
+        onClose: () => undefined,
+        onLogout: () => undefined,
+      }),
+    );
+
+    expect(html).toContain('role="menu"');
+    expect(html).toContain('/mypage');
+    expect(html).toContain('/admin');
+    expect(html).toContain('로그아웃');
+    expect(html).toContain('border-radius:4px');
+  });
+
+  it('hides the admin action inside the member modal for general members', () => {
+    const html = renderToStaticMarkup(
+      createElement(MemberMenuDialog, {
+        canAccessAdmin: false,
+        onClose: () => undefined,
+        onLogout: () => undefined,
+      }),
+    );
+
+    expect(html).toContain('/mypage');
+    expect(html).toContain('로그아웃');
+    expect(html).not.toContain('/admin');
+  });
+
+  it('does not render auth controls or member summary in the right sidebar', () => {
+    const guestHtml = renderToStaticMarkup(createElement(SidebarRight, { user: null }));
+    const memberHtml = renderToStaticMarkup(
+      createElement(SidebarRight, {
+        user: {
+          id: 9,
+          nickname: '사이드회원',
+          status: 'active',
+          permissions: ['member.manage'],
+        },
+      }),
+    );
+
+    expect(guestHtml).toContain('🔥 실시간 베스트');
+    expect(guestHtml).not.toContain('/login');
+    expect(guestHtml).not.toContain('/register');
+    expect(guestHtml).not.toContain('ID/PW 찾기');
+    expect(memberHtml).not.toContain('사이드회원');
+    expect(memberHtml).not.toContain('/mypage');
+    expect(memberHtml).not.toContain('/admin');
+  });
+
+  it('renders a more compact top and sidebar ad footprint', () => {
+    const topHtml = renderToStaticMarkup(
+      createElement(AdBanner, { type: 'top', slot: 'homeTop' }),
+    );
+    const sidebarHtml = renderToStaticMarkup(
+      createElement(AdBanner, { type: 'sidebar', slot: 'sidebarPrimary' }),
+    );
+
+    expect(topHtml).toContain('height:64px');
+    expect(topHtml).toContain('min-height:64px');
+    expect(sidebarHtml).toContain('min-height:180px');
+  });
+
+  it('shrinks the right rail width in the global stylesheet', () => {
+    const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+
+    expect(css).toContain('--right-width: 248px;');
+  });
+
+  it('keeps the pc shell fixed-width instead of collapsing responsively', () => {
+    const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+
+    expect(css).toContain('min-width: 1440px;');
+    expect(css).toContain('max-width: 1180px;');
+    expect(css).not.toContain('@media (max-width: 1400px)');
+    expect(css).not.toContain('@media (max-width: 1000px)');
   });
 
   it('does not include admin chrome hiding rules on the public home shell', async () => {
@@ -82,6 +330,9 @@ describe('frontend-pc public SSR pages', () => {
       await RootLayout({ children: await HomePageContent() }),
     );
 
+    expect(html).toContain('padding:8px 12px 0 12px');
+    expect(html).toContain('max-width:1204px');
+    expect(html).toContain('max-width:1180px');
     expect(html).not.toContain('#global-top-leaderboard-shell {');
     expect(html).not.toContain('.sidebar-right { display: none');
     expect(html).not.toContain('.app-container {');
@@ -111,6 +362,12 @@ describe('frontend-pc public SSR pages', () => {
           },
         ],
         posts: [],
+        pagination: {
+          page: 1,
+          pageSize: 30,
+          totalCount: 0,
+          totalPages: 0,
+        },
         adPolicy: {
           boardSlug: 'community',
           boardTopAd: true,
@@ -160,6 +417,12 @@ describe('frontend-pc public SSR pages', () => {
           },
         ],
         posts: [],
+        pagination: {
+          page: 1,
+          pageSize: 30,
+          totalCount: 0,
+          totalPages: 0,
+        },
         adPolicy: {
           boardSlug: 'hobby',
           boardTopAd: false,
@@ -178,6 +441,9 @@ describe('frontend-pc public SSR pages', () => {
 
     expect(html).toContain('취미');
     expect(html).toContain('사진');
+    expect(html).toContain('게시판 이용안내');
+    expect(html).not.toContain('닉네임 공개');
+    expect(html).not.toContain('검증 회원 작성');
     expect(html).toContain('/community/hobby/photo');
     expect(html).not.toContain('글쓰기');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby', {
@@ -208,6 +474,12 @@ describe('frontend-pc public SSR pages', () => {
             commentCount: 2,
           },
         ],
+        pagination: {
+          page: 1,
+          pageSize: 30,
+          totalCount: 1,
+          totalPages: 1,
+        },
         adPolicy: {
           boardSlug: 'photo',
           boardTopAd: true,
@@ -226,8 +498,18 @@ describe('frontend-pc public SSR pages', () => {
 
     expect(html).toContain('사진');
     expect(html).toContain('첫 글');
+    expect(html).toContain('게시판 이용안내');
+    expect(html).not.toContain('3depth');
+    expect(html).not.toContain('닉네임 공개');
+    expect(html).not.toContain('검증 회원 작성');
     expect(html).toContain('/community/hobby/photo/posts/1');
     expect(html).toContain('글쓰기');
+    expect(html).toContain('전체글');
+    expect(html).toContain('개념글');
+    expect(html).toContain('게시글 페이지네이션');
+    expect(html).toContain('>1<');
+    expect(html).not.toContain('&lt;&lt;');
+    expect(html).toContain('data-dc-post-table="true"');
     expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby/photo', {
       next: { revalidate: 30 },
     });
@@ -254,6 +536,12 @@ describe('frontend-pc public SSR pages', () => {
           createdAt: '2026-04-16T12:00:00.000Z',
           commentCount: 0,
         })),
+        pagination: {
+          page: 1,
+          pageSize: 30,
+          totalCount: 8,
+          totalPages: 1,
+        },
         adPolicy: {
           boardSlug: 'photo',
           boardTopAd: false,
@@ -274,13 +562,68 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).not.toContain('board-top-photo');
   });
 
+  it('renders paginated controls with first-prev-next-last buttons when pages exceed ten', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({
+        board: {
+          id: 31,
+          slug: 'photo',
+          name: '사진',
+          depth: 3,
+          pathSlug: 'community/hobby/photo',
+          identityMode: 'NICKNAME',
+          writeRule: 'VERIFIED_MEMBER',
+          hasChildren: false,
+        },
+        children: [],
+        posts: Array.from({ length: 30 }, (_, index) => ({
+          id: index + 1,
+          title: `글 ${index + 1}`,
+          authorName: '작성자',
+          createdAt: '2026-04-16T12:00:00.000Z',
+          commentCount: 0,
+        })),
+        pagination: {
+          page: 11,
+          pageSize: 30,
+          totalCount: 330,
+          totalPages: 11,
+        },
+        adPolicy: {
+          boardSlug: 'photo',
+          boardTopAd: false,
+          boardListMiddleAd: false,
+          postTopAd: false,
+          postBottomAd: false,
+        },
+      }),
+    );
+
+    const html = renderToStaticMarkup(
+      await BoardPage({
+        params: Promise.resolve({ boardPath: ['community', 'hobby', 'photo'] }),
+        searchParams: Promise.resolve({ page: '11' }),
+      }),
+    );
+
+    expect(html).toContain('&lt;&lt;');
+    expect(html).toContain('&lt;');
+    expect(html).toContain('&gt;');
+    expect(html).toContain('&gt;&gt;');
+    expect(html).toContain('/community/hobby/photo?page=10');
+    expect(html).toContain('/community/hobby/photo?page=11');
+    expect(fetchMock).toHaveBeenCalledWith('https://api.example.test/boards/community/hobby/photo?page=11', {
+      next: { revalidate: 30 },
+    });
+  });
+
   it('renders the post page with its comment thread', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         post: {
           id: 1,
           title: '첫 글',
-          contentMarkdown: '# 안녕하세요',
+          contentHtml: '<h1>안녕하세요</h1><p><img src="/uploads/posts/1/cover.png" alt="커버"/></p>',
           createdAt: '2026-04-16T12:00:00.000Z',
           authorName: '익명',
           imageObjectKeys: ['posts/1/cover.png'],
@@ -357,14 +700,15 @@ describe('frontend-pc public SSR pages', () => {
     expect(html).not.toContain('/register');
   });
 
-  it('does not expose login or register links before those routes exist', () => {
+  it('shows compact guest auth links in the header when signed out', () => {
     const html = renderToStaticMarkup(
-      createElement(SiteHeader, { boards: [], canAccessAdmin: false }),
+      createElement(SiteHeader, { boards: [], canAccessAdmin: false, user: null }),
     );
 
-    expect(html).toContain('홈');
-    expect(html).not.toContain('/login');
-    expect(html).not.toContain('/register');
+    expect(html).toContain('/login');
+    expect(html).toContain('/register');
+    expect(html).not.toContain('🔥 인기게시판');
+    expect(html).not.toMatch(/>홈</);
   });
 
   it('turns a 404 board fetch into route-level notFound behavior', async () => {

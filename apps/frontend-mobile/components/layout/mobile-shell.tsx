@@ -1,8 +1,19 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { hasMobileAdminConsoleAccess } from '../../lib/admin';
+import type { SessionUser } from '../../lib/auth';
+import { getSessionStatusLabel } from '../../lib/auth';
 import { SwitchToPcButton } from './switch-to-pc-button';
 
-export function MobileShell({ children }: { children: ReactNode }) {
+export function MobileShell({
+  children,
+  user,
+}: {
+  children: ReactNode;
+  user: SessionUser | null;
+}) {
+  const canAccessAdmin = user ? hasMobileAdminConsoleAccess(user.permissions) : false;
+
   return (
     <div
       style={{
@@ -42,6 +53,35 @@ export function MobileShell({ children }: { children: ReactNode }) {
               게시글
             </Link>
           </nav>
+          {user ? (
+            <div
+              style={{
+                display: 'grid',
+                gap: '10px',
+                padding: '14px 16px',
+                borderRadius: '18px',
+                background: 'linear-gradient(135deg, #eff6ff, #ffffff)',
+                border: '1px solid rgba(29, 78, 216, 0.14)',
+              }}
+            >
+              <div style={{ display: 'grid', gap: '4px' }}>
+                <strong style={{ fontSize: '16px', letterSpacing: '-0.02em' }}>{user.nickname}</strong>
+                <span style={{ fontSize: '13px', color: '#475467' }}>
+                  현재 상태: <strong style={{ color: '#1d4ed8' }}>{getSessionStatusLabel(user.status)}</strong>
+                </span>
+              </div>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <Link href="/mypage" style={filledLinkStyle}>
+                  마이페이지 가기
+                </Link>
+                {canAccessAdmin ? (
+                  <Link href="/admin" style={outlinedLinkStyle}>
+                    관리자 바로가기
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -56,4 +96,23 @@ const linkStyle = {
   color: '#1d4ed8',
   fontWeight: 700,
   textDecoration: 'none',
+} satisfies React.CSSProperties;
+
+const filledLinkStyle = {
+  padding: '10px 14px',
+  borderRadius: '999px',
+  background: '#1d4ed8',
+  color: '#f8fafc',
+  textDecoration: 'none',
+  fontWeight: 700,
+} satisfies React.CSSProperties;
+
+const outlinedLinkStyle = {
+  padding: '10px 14px',
+  borderRadius: '999px',
+  border: '1px solid #cbd5e1',
+  background: '#ffffff',
+  color: '#0f172a',
+  textDecoration: 'none',
+  fontWeight: 700,
 } satisfies React.CSSProperties;

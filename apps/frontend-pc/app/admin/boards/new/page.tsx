@@ -1,13 +1,10 @@
 import { notFound } from 'next/navigation';
-import { createAdminBoard, fetchAdminJson } from '../../../../components/admin/admin-api';
+import { fetchAdminJson } from '../../../../components/admin/admin-api';
 import { BoardEditorForm } from '../../../../components/admin/board-editor-form';
 import { AdminPageHeader } from '../../../../components/admin/admin-page-header';
 import { hasAdminPermission } from '../../../../components/admin/admin-nav';
 import { AdminSection } from '../../../../components/admin/admin-section';
-import type {
-  AdminBoardCreateRequest,
-  AdminBoardsResponse,
-} from '../../../../components/admin/admin-types';
+import type { AdminBoardsResponse } from '../../../../components/admin/admin-types';
 import { getSessionUser } from '../../../../lib/auth';
 
 export const dynamic = 'force-dynamic';
@@ -54,13 +51,6 @@ export default async function AdminBoardNewPage({ searchParams }: AdminBoardNewP
             submitLabel="게시판 생성"
             availableParents={response.items}
             selectedParentId={selectedParent?.id ?? null}
-            onSubmit={async (payload) => {
-              await createAdminBoard(payload as AdminBoardCreateRequest);
-
-              if (typeof window !== 'undefined') {
-                window.location.assign('/admin/boards');
-              }
-            }}
           />
         </div>
       </AdminSection>

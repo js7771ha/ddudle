@@ -2,37 +2,15 @@ import Link from 'next/link';
 import React from 'react';
 import { AdBanner } from './ad-banner';
 
-export function SidebarRight() {
+type SidebarRightProps = {
+  user: unknown;
+};
+
+export function SidebarRight({ user }: SidebarRightProps) {
+  void user;
+
   return (
     <aside className="sidebar-right sticky-aside">
-      <div className="widget-box" style={{ padding: '20px' }}>
-        <div style={{ textAlign: 'center' }}>
-          <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-secondary)', fontWeight: 500 }}>
-            커뮤니티를 더 즐겁게, <span style={{ color: 'var(--primary)', fontWeight: 800 }}>떠들!</span>
-          </p>
-          <Link
-            href="/login"
-            className="btn-primary"
-            style={{ width: '100%', maxWidth: '100%', display: 'block', boxSizing: 'border-box' }}
-          >
-            로그인
-          </Link>
-          <div style={{ 
-            marginTop: '16px', 
-            display: 'flex', 
-            justifyContent: 'center', 
-            gap: '16px', 
-            fontSize: '12px',
-            color: 'var(--text-muted)',
-            fontWeight: 500
-          }}>
-            <Link href="/register" className="hover:text-primary">회원가입</Link>
-            <span style={{ color: 'var(--border)' }}>|</span>
-            <Link href="#" className="hover:text-primary">ID/PW 찾기</Link>
-          </div>
-        </div>
-      </div>
-
       <AdBanner type="sidebar" slot="sidebarPrimary" />
 
       <div className="widget-box">

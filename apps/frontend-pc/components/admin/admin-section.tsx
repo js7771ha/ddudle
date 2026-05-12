@@ -13,7 +13,7 @@ export function AdminSection({ title, description, children }: AdminSectionProps
       style={{
         background: '#ffffff',
         border: '1px solid rgba(15, 23, 42, 0.08)',
-        borderRadius: '20px',
+        borderRadius: '4px',
         padding: '24px',
         boxShadow: '0 18px 40px rgba(15, 23, 42, 0.06)',
       }}
